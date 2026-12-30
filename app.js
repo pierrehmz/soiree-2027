@@ -1,12 +1,13 @@
 "use strict";
 /* À augmenter à chaque mise à jour, ici ET dans index.html (data-v et ?v=).
    Si le navigateur a gardé une ancienne page en cache, on recharge la bonne. */
-const VERSION = "3";
+const VERSION = "4";
 if(document.documentElement.dataset.v !== VERSION && !location.search.includes("v="+VERSION))
   location.replace(location.pathname + "?v=" + VERSION + location.hash);
 /* Le téléphone qui crée la partie (l'hôte) fait tourner le jeu. Les autres envoient
    leurs réponses à travers un relais MQTT public ; tout est chiffré avec le code. */
-const C = window.CONTENT;
+const C = {...window.CONTENT, affaires: window.AFFAIRES || []};
+let skew = 0;                 // décalage entre mon horloge et celle de l'hôte
 const BROKERS = window.__BROKERS || [
   "wss://broker.emqx.io:8084/mqtt",
   "wss://broker.hivemq.com:8884/mqtt",
@@ -14,6 +15,7 @@ const BROKERS = window.__BROKERS || [
 ];
 const EMOJIS = ["🦊","🐼","🐸","🦁","🐙","🦄","🐝","🐧","🦖","🐨","🦩","🐯"];
 const GAMES = {
+  garde:   {icon:"🚨", name:"Garde à vue",        help:"Deux duos, deux alibis, zéro contradiction.", min:4},
   mais:    {icon:"💰", name:"Oui, MAIS…",        help:"Ajoute une suite, les autres votent pour ou contre. Vise le 50-50 !", min:2},
   duel:    {icon:"✍️", name:"La meilleure réponse", help:"Tout le monde écrit, tout le monde vote.", min:3},
   qui:     {icon:"👉", name:"Qui est le plus…",   help:"Vote pour quelqu'un du groupe.", min:3},
@@ -157,7 +159,7 @@ function onState(m){
     return;
   }
   if(S && m.t < S.t && m.host === S.host) return;
-  S = m;
+  S = m; skew = m.t - Date.now();
   if(Date.now() - lastSync > 2000){ lastSync = Date.now(); syncPhotos(); }
   if(pending && (pending.r !== S.round || pending.step !== S.g?.step || S.g?.done?.includes(pid))) pending = null;
   render();
@@ -233,6 +235,7 @@ function later(ms, fn){ const r = S.round; H.timers.push(setTimeout(()=>{ if(S.r
 function armTimers(){
   clearTimers();
   const g = S.g; if(!g) return;
+  if(g.type==="garde" && g.step==="brief") later(g.until - Date.now(), ()=>{ if(S.g.step==="brief") gardeForce(S.g); });
   if(g.type==="bombe" && g.step==="live") later(H.secret.boomAt - Date.now(), explode);
   if(["reflexe","tap","chrono"].includes(g.type) && g.step==="play") later(g.type==="chrono"?30000:18000, ()=>finish(S.g));
 }
@@ -251,6 +254,7 @@ function start(type){
   if(type==="bombe"){ g.step="live"; g.who=pickPlayer(); g.prompt=pick("bombe"); H.secret.boomAt = Date.now() + 20000 + Math.random()*35000; }
   if(type==="reflexe"){ g.step="play"; g.wait = 2000 + Math.round(Math.random()*4000); }
   if(type==="tap" || type==="chrono") g.step="play";
+  if(type==="garde") gardeStart(g);
   armTimers(); publish();
 }
 /* qui doit répondre à l'étape en cours */
@@ -261,6 +265,7 @@ function voters(g){
   return on;
 }
 function handle(g, id, a, v){
+  if(g.type==="garde") return gardeHandle(g, id, a, v);
   const sec = H.secret;
   if(a==="pass"){ // bombe et défi
     if(g.type==="bombe" && g.step==="live" && id===g.who){
@@ -313,6 +318,7 @@ function add(id, n){ if(S.players[id]) S.players[id].score += n; }
 /* termine l'étape en cours (tout le monde a répondu, ou l'hôte force) */
 function finish(g){
   if(!g || g.step==="results") return;
+  if(g.type==="garde") return gardeForce(g);
   const sec = H.secret, votes = Object.entries(sec.votes);
   const n = votes.length, pct = c => n ? Math.round(c*100/n) : 0;
   const count = v => votes.filter(x=>x[1]===v).length;
@@ -398,11 +404,12 @@ function render(force){
     if(e.dataset.k===focus) e.focus();
   });
   const step = S ? [S.round, S.phase, S.g?.step].join() : "";
-  if(step !== lastStep){ lastStep = step; scrollTo(0,0); }
+  if(step !== lastStep){ lastStep = step; scrollTo(0,0); if(S?.g?.type==="garde") buzz(80); }
   const turn = S?.g && S.g.who===pid && ["write","act","live"].includes(S.g.step) ? step : "";
   if(turn && turn !== lastTurn) buzz(120);
   if(S?.g?.type==="bombe" && S.g.step==="results" && boomed !== S.round){ boomed = S.round; buzz([200,80,400]); }
   lastTurn = turn;
+  self.tickClock?.();
   if($("qr") && window.qrcode){ const q = qrcode(0,"M"); q.addData(location.href); q.make(); $("qr").innerHTML = q.createSvgTag({scalable:true, margin:0}); }
 }
 let lastTurn = "", boomed = -1;
@@ -431,7 +438,7 @@ function vLobby(){
   const ranking = [...ids].sort((a,b)=>S.players[b].score-S.players[a].score);
   const scores = ranking.some(i=>S.players[i].score) ? `<div class="card"><h2>🏆 Classement</h2>${ranking.map((i,k)=>`<div class="rank"><span class="pos">${["🥇","🥈","🥉"][k]||k+1}</span>${P(i)}<b>${Number(S.players[i].score)}</b></div>`).join("")}</div>` : "";
   const invite = `<div class="card"><p class="mut">Pour rejoindre : scanne ou entre le code</p><div id="qr"></div><div class="code">${esc(S.code)}</div>${btn("copy","Copier le lien d'invitation","ghost")}</div>`;
-  const games = isHost ? `<h2>Choisis un jeu</h2><div class="grid">${Object.entries(GAMES).map(([k,v])=>`<button data-do="start" data-arg="${k}" ${n<v.min?"disabled":""}><b>${v.icon}</b>${v.name}${n<v.min?`<br><small>${v.min} joueurs min.</small>`:""}</button>`).join("")}</div>${btn("random","🎲 Jeu au hasard","pink")}`
+  const games = isHost ? `<h2>Choisis un jeu</h2><div class="grid">${Object.entries(GAMES).map(([k,v])=>`<button class="${k==="garde"?"wide":""}" data-do="start" data-arg="${k}" ${n<v.min?"disabled":""}><b>${v.icon}</b>${v.name}${n<v.min?`<br><small>${v.min} joueurs min.</small>`:""}</button>`).join("")}</div>${btn("random","🎲 Jeu au hasard","pink")}`
     : `<div class="card big">En attente du prochain jeu…</div>`;
   return `<h2>${n} joueur${n>1?"s":""} connecté${n>1?"s":""}</h2>${chips(ids)}${n<2 ? invite+scores+games : games+scores+invite}
   ${vPhoto()}${isHost?`<p class="mut">Garde cette page ouverte : c'est ton téléphone qui fait tourner la partie.</p>`+btn("reset","Remettre les scores à zéro","ghost"):""}${btn("leave","Quitter la partie","ghost")}`;
@@ -443,6 +450,7 @@ function vGame(sent){
     return `<p class="mut">${done?"✅ C'est envoyé ! ":""}Réponses : ${g.done.length}/${v.length}</p>${chips(v,g.done)}`; };
   const prompt = () => g.type==="mais" ? card(`${esc(g.prompt)}<br><span style="color:var(--gold)">${esc(g.suite||"")}</span>`) : card(esc(g.prompt));
 
+  if(g.type==="garde") h += vGarde(g, done);
   if(g.type==="mais"){
     if(g.step==="write"){
       h += card(esc(g.prompt));
@@ -502,7 +510,7 @@ function vGame(sent){
   if(isHost){
     h += `<hr style="border-color:var(--card2);margin:18px 0">`;
     if(g.step==="results") h += btn("start",`Encore « ${G.name} »`,"gold",g.type) + btn("menu","Autre jeu");
-    else h += (g.step==="vote"||g.step==="play"||(g.step==="write"&&g.type==="duel") ? btn("force","Ne plus attendre ⏭️","ghost") : "") + btn("menu","Annuler ce jeu","ghost");
+    else h += (g.type==="garde" && g.step!=="setup" ? btn("force","Passer cette étape ⏭️","ghost") : g.step==="vote"||g.step==="play"||(g.step==="write"&&g.type==="duel") ? btn("force","Ne plus attendre ⏭️","ghost") : "") + btn("menu","Annuler ce jeu","ghost");
   }
   return h;
 }
@@ -573,6 +581,7 @@ document.addEventListener("change", e=>{
 document.addEventListener("click", e=>{
   const b = e.target.closest("[data-do]"); if(!b) return;
   const d = b.dataset.do, a = b.dataset.arg;
+  if(d[0]==="g") return gardeClick(b);
   if(d==="emoji"){ profile.emoji = a; if($("name")) profile.name = clean($("name").value,16); render(true); }
   if(d==="nophoto"){ if($("name")) profile.name = clean($("name").value,16); delete profile.photo; photoChanged(); }
   if(d==="create") createGame();
