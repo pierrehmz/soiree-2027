@@ -39,6 +39,9 @@ let S = null;                 // état public de la partie
 let H = null;                 // état privé de l'hôte
 let pending = null;           // ma réponse, renvoyée tant que l'hôte ne l'a pas reçue
 let screenError = "";
+let lastSync = 0;
+let PHOTOS = {};              // photos reçues : {idJoueur: image}
+const isPhoto = d => typeof d === "string" && d.length < 16000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d);
 
 /* ---------- réseau ---------- */
 async function setupKey(c){
@@ -100,7 +103,9 @@ async function createGame(){
 function newHostState(){
   S = {t:0, code, host:pid, players:{}, phase:"lobby", g:null, round:0};
   H = {used:{}, seen:{}, secret:{}, timers:[]};
+  PHOTOS = {};
   addPlayer(pid, profile.name, profile.emoji);
+  setMyPhoto();
 }
 async function joinGame(c){
   c = clean(c,6).toUpperCase();
@@ -120,6 +125,7 @@ function enter(){
 async function resumeHost(sess, saved){
   code = sess.code; isHost = true; S = saved.S;
   H = Object.assign(saved.H, {timers:[]});
+  PHOTOS = saved.photos || {};
   await setupKey(code);
   try{ await connect(Number(code[5]) % BROKERS.length); enter(); armTimers(); }
   catch{ isHost = false; code = null; S = null; screenError = "Impossible de reprendre la partie, réessaie."; render(true); }
@@ -130,12 +136,24 @@ function saveProfile(){
   if(!profile.name){ screenError = "Écris d'abord ton prénom."; render(true); return false; }
   store.set("profile", profile); return true;
 }
-function hello(){ send("up", {t:"join", pid, name:profile.name, emoji:profile.emoji}); }
+function hello(){ send("up", {t:"join", pid, name:profile.name, emoji:profile.emoji, ph:profile.photo?profile.ph:0}); }
+/* les photos voyagent à part, une seule fois, pour ne pas alourdir chaque message */
+function syncPhotos(){
+  const me = S.players[pid]; if(!me) return;
+  if(profile.photo && me.ph !== profile.ph) send("up", {t:"photo", pid, ph:profile.ph, data:profile.photo});
+  const missing = Object.keys(S.players).filter(id=>S.players[id].ph && PHOTOS[id]?.ph !== S.players[id].ph);
+  if(missing.length) send("up", {t:"need", pid, ids:missing});
+}
 
 /* ---------- côté joueur ---------- */
 function onState(m){
+  if(m.k === "photo"){
+    if(isPhoto(m.data) && m.id !== "__proto__"){ PHOTOS[m.id] = {ph:m.ph, data:m.data}; if(S) render(true); }
+    return;
+  }
   if(S && m.t < S.t && m.host === S.host) return;
   S = m;
+  if(Date.now() - lastSync > 2000){ lastSync = Date.now(); syncPhotos(); }
   if(pending && (pending.r !== S.round || pending.step !== S.g?.step || S.g?.done?.includes(pid))) pending = null;
   render();
 }
@@ -149,6 +167,12 @@ function act(a, v){
 }
 
 /* ---------- côté hôte : la partie ---------- */
+function sharePhoto(id){ if(PHOTOS[id]) send("down", {k:"photo", id, ph:PHOTOS[id].ph, data:PHOTOS[id].data}); }
+function setMyPhoto(){
+  const me = S.players[pid];
+  if(profile.photo){ PHOTOS[pid] = {ph:profile.ph, data:profile.photo}; me.ph = profile.ph; sharePhoto(pid); }
+  else { delete PHOTOS[pid]; me.ph = 0; }
+}
 function addPlayer(id, name, emoji){
   const p = S.players[id] || (S.players[id] = {score:0});
   p.name = clean(name,16) || "?"; p.emoji = EMOJIS.includes(emoji) ? emoji : "🦊"; p.on = true;
@@ -159,7 +183,7 @@ function publish(){
   if(!isHost || !S) return;
   S.t = Math.max(Date.now(), S.t+1);
   send("down", S);
-  store.set("host", {S, H:{used:H.used, seen:H.seen, secret:H.secret}});
+  store.set("host", {S, H:{used:H.used, seen:H.seen, secret:H.secret}, photos:PHOTOS});
   render();
 }
 function onPlayer(m){
@@ -168,9 +192,16 @@ function onPlayer(m){
     if(!S.players[m.pid] && Object.keys(S.players).length >= 30) return;
     const before = JSON.stringify(S.players[m.pid]||null);
     addPlayer(m.pid, m.name, m.emoji);
+    if(!m.ph){ delete PHOTOS[m.pid]; S.players[m.pid].ph = 0; }
     if(before !== JSON.stringify(S.players[m.pid])) publish();
     return;
   }
+  if(m.t === "photo"){
+    if(!S.players[m.pid] || !isPhoto(m.data) || !Number.isFinite(m.ph)) return;
+    PHOTOS[m.pid] = {ph:m.ph, data:m.data}; S.players[m.pid].ph = m.ph;
+    sharePhoto(m.pid); publish(); return;
+  }
+  if(m.t === "need"){ if(Array.isArray(m.ids)) m.ids.slice(0,30).forEach(id=>{ if(Object.hasOwn(PHOTOS,id)) sharePhoto(id); }); return; }
   const g = S.g;
   if(m.t !== "act" || !g || m.r !== S.round || m.step !== g.step || !S.players[m.pid]) return;
   handle(g, m.pid, m.a, m.v);
@@ -301,7 +332,7 @@ function finish(g){
   if(g.type==="qui"){
     const tally = {}; votes.forEach(x=>tally[x[1]]=(tally[x[1]]||0)+1);
     const max = Math.max(0, ...Object.values(tally));
-    g.res = {bars:Object.entries(tally).sort((a,b)=>b[1]-a[1]).map(([id,c])=>[S.players[id].emoji+" "+S.players[id].name, pct(c)])};
+    g.res = {bars:Object.entries(tally).sort((a,b)=>b[1]-a[1]).map(([id,c])=>[id, pct(c)])};
     votes.filter(x=>tally[x[1]]===max).forEach(x=>add(x[0],50));
   }
   if(g.type==="duel"){
@@ -337,7 +368,8 @@ function menu(){ clearTimers(); S.round++; S.phase="lobby"; S.g=null; publish();
 
 /* ---------- affichage ---------- */
 let lastSig = "", localRound = -1, local = {};
-const P = id => S.players[id] ? `${S.players[id].emoji} ${esc(S.players[id].name)}` : "?";
+const face = (data, emoji) => isPhoto(data) ? `<img class="face" src="${data}" alt="">` : emoji;
+const P = id => S.players[id] ? `${face(S.players[id].ph ? PHOTOS[id]?.data : null, S.players[id].emoji)} ${esc(S.players[id].name)}` : "?";
 const btn = (action, label, cls="", arg="") => `<button class="${cls}" data-do="${action}" data-arg="${esc(arg)}">${label}</button>`;
 const bar = (label, pct, cls="") => `<div class="bar ${cls}"><i style="width:${pct}%"></i><div><span>${label}</span><span>${pct}%</span></div></div>`;
 const card = t => `<div class="card big">${t}</div>`;
@@ -349,15 +381,19 @@ function render(force){
   if(!force && sig===lastSig) return;
   lastSig = sig;
   // conserver ce qui est en train d'être écrit
-  const keep = {}; document.querySelectorAll("#app input, #app textarea").forEach(e=>keep[e.dataset.k]=e.value);
+  const keep = {}; document.querySelectorAll("#app input:not([type=file]), #app textarea").forEach(e=>keep[e.dataset.k]=e.value);
   const focus = document.activeElement?.dataset?.k;
-  $("me").textContent = S && S.players[pid] ? `${profile.emoji} ${profile.name} · ${S.players[pid].score} pts` : "Soirée 2027";
+  $("me").innerHTML = S && S.players[pid] ? `${P(pid)} · ${Number(S.players[pid].score)} pts` : "Soirée 2027";
   $("app").innerHTML = !code || !S || !S.players[pid] ? vHome() : S.phase==="lobby" ? vLobby() : vGame(sent);
-  document.querySelectorAll("#app input, #app textarea").forEach(e=>{
+  document.querySelectorAll("#app input:not([type=file]), #app textarea").forEach(e=>{
     if(keep[e.dataset.k]!==undefined) e.value = keep[e.dataset.k];
     if(e.dataset.k===focus) e.focus();
   });
   if($("qr") && window.qrcode){ const q = qrcode(0,"M"); q.addData(location.href); q.make(); $("qr").innerHTML = q.createSvgTag({scalable:true, margin:0}); }
+}
+function vPhoto(){
+  return `<label class="upload">${profile.photo ? face(profile.photo,"")+" Changer ma photo" : "📷 Mettre ma photo"}<input type="file" id="photo" accept="image/*" hidden></label>`
+    + (profile.photo ? btn("nophoto","Revenir à l'emoji","ghost") : "");
 }
 function vHome(){
   const inv = location.hash.slice(1).toUpperCase();
@@ -366,6 +402,7 @@ function vHome(){
   return `<h1>Soirée 2027 🎉</h1><p class="mut">Les mini-jeux du Nouvel An, chacun sur son téléphone.</p>
   <div class="card">
     <input id="name" data-k="name${esc(profile.name)}" maxlength="16" placeholder="Ton prénom" value="${esc(profile.name)}" autocomplete="off">
+    ${vPhoto()}
     <div class="emo">${EMOJIS.map(e=>`<button class="${e===profile.emoji?"sel":""}" data-do="emoji" data-arg="${e}">${e}</button>`).join("")}</div>
   </div>
   ${screenError?`<p class="mut">${esc(screenError)}</p>`:""}
@@ -381,7 +418,7 @@ function vLobby(){
   const games = isHost ? `<h2>Choisis un jeu</h2><div class="grid">${Object.entries(GAMES).map(([k,v])=>`<button data-do="start" data-arg="${k}" ${n<v.min?"disabled":""}><b>${v.icon}</b>${v.name}${n<v.min?`<br><small>${v.min} joueurs min.</small>`:""}</button>`).join("")}</div>${btn("random","🎲 Jeu au hasard","pink")}`
     : `<div class="card big">En attente du prochain jeu…</div>`;
   return `<h2>${n} joueur${n>1?"s":""} connecté${n>1?"s":""}</h2>${chips(ids)}${games}${invite}${scores}
-  ${isHost?`<p class="mut">Garde cette page ouverte : c'est ton téléphone qui fait tourner la partie.</p>`+btn("reset","Remettre les scores à zéro","ghost"):""}${btn("leave","Quitter la partie","ghost")}`;
+  ${vPhoto()}${isHost?`<p class="mut">Garde cette page ouverte : c'est ton téléphone qui fait tourner la partie.</p>`+btn("reset","Remettre les scores à zéro","ghost"):""}${btn("leave","Quitter la partie","ghost")}`;
 }
 function vGame(sent){
   const g = S.g, G = GAMES[g.type], mine = g.who===pid, done = g.done.includes(pid)||sent;
@@ -417,7 +454,7 @@ function vGame(sent){
       if(!done) h += g.type==="qui" ? Object.keys(S.players).filter(i=>S.players[i].on).map(i=>btn("vote",P(i),"",i)).join("")
         : btn("vote",esc(g.options[0]),"pink",0) + `<p class="mut">ou</p>` + btn("vote",esc(g.options[1]),"gold",1);
       h += waiting();
-    } else h += g.res.bars.map(b=>bar(esc(b[0]),b[1])).join("") + (g.res.bars.some(b=>b[1]===100)?card("Unanimité ! 🤝"):"");
+    } else h += g.res.bars.map(b=>bar(g.type==="qui"?P(b[0]):esc(b[0]),b[1])).join("") + (g.res.bars.some(b=>b[1]===100)?card("Unanimité ! 🤝"):"");
   }
   if(g.type==="mentir"){
     if(g.step==="write"){
@@ -487,11 +524,39 @@ document.addEventListener("pointerdown", e=>{
 });
 new MutationObserver(setupZone).observe($("app"), {childList:true});
 
+/* ---------- photo ---------- */
+function photoChanged(){
+  store.set("profile", profile);
+  if(S && S.players[pid]){
+    if(isHost){ setMyPhoto(); publish(); }
+    else { if(profile.photo) PHOTOS[pid] = {ph:profile.ph, data:profile.photo}; hello(); syncPhotos(); }
+  }
+  render(true);
+}
+document.addEventListener("change", e=>{
+  if(e.target.id !== "photo" || !e.target.files[0]) return;
+  if($("name")) profile.name = clean($("name").value,16);
+  const url = URL.createObjectURL(e.target.files[0]), img = new Image();
+  img.onload = ()=>{
+    // recadrage carré au centre, petite taille
+    const c = document.createElement("canvas"), side = Math.min(img.width, img.height);
+    c.width = c.height = 112;
+    c.getContext("2d").drawImage(img, (img.width-side)/2, (img.height-side)/2, side, side, 0, 0, 112, 112);
+    URL.revokeObjectURL(url);
+    const data = c.toDataURL("image/jpeg", .7);
+    if(!isPhoto(data)) return;
+    profile.photo = data; profile.ph = Date.now(); screenError = ""; photoChanged();
+  };
+  img.onerror = ()=>{ URL.revokeObjectURL(url); screenError = "Cette image n'a pas pu être lue, essaie-en une autre."; render(true); };
+  img.src = url;
+});
+
 /* ---------- boutons ---------- */
 document.addEventListener("click", e=>{
   const b = e.target.closest("[data-do]"); if(!b) return;
   const d = b.dataset.do, a = b.dataset.arg;
   if(d==="emoji"){ profile.emoji = a; if($("name")) profile.name = clean($("name").value,16); render(true); }
+  if(d==="nophoto"){ if($("name")) profile.name = clean($("name").value,16); delete profile.photo; photoChanged(); }
   if(d==="create") createGame();
   if(d==="join") joinGame(a);
   if(d==="joincode") joinGame($("codein").value);
