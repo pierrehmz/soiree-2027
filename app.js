@@ -1,12 +1,12 @@
 "use strict";
 /* À augmenter à chaque mise à jour, ici ET dans index.html (data-v et ?v=).
    Si le navigateur a gardé une ancienne page en cache, on recharge la bonne. */
-const VERSION = "6";
+const VERSION = "7";
 if(document.documentElement.dataset.v !== VERSION && !location.search.includes("v="+VERSION))
   location.replace(location.pathname + "?v=" + VERSION + location.hash);
 /* Le téléphone qui crée la partie (l'hôte) fait tourner le jeu. Les autres envoient
    leurs réponses à travers un relais MQTT public ; tout est chiffré avec le code. */
-const C = {...window.CONTENT, affaires: window.AFFAIRES || []};
+const C = {...window.CONTENT, affaires: window.AFFAIRES || [], ...window.PLUS_TEXTES};
 let skew = 0;                 // décalage entre mon horloge et celle de l'hôte
 const BROKERS = window.__BROKERS || [
   "wss://broker.emqx.io:8084/mqtt",
@@ -16,6 +16,10 @@ const BROKERS = window.__BROKERS || [
 const EMOJIS = ["🦊","🐼","🐸","🦁","🐙","🦄","🐝","🐧","🦖","🐨","🦩","🐯"];
 const GAMES = {
   garde:   {name:"Garde à vue",        help:"Deux duos, deux alibis, zéro contradiction.", min:4},
+  piege:   {name:"Qui est piégé ?",       help:"Un vrai piège, une victime qui bluffe.", min:4},
+  imposteur:{name:"Le faux expert",       help:"Trois experts, un seul ment.", min:4},
+  regle:   {name:"La règle secrète",      help:"Sors de la pièce, puis trouve la règle.", min:3},
+  secret:  {name:"À qui ce secret ?",     help:"Chacun avoue, tout le monde devine.", min:3},
   mais:    {name:"Oui, MAIS…",        help:"Ajoute une suite, les autres votent pour ou contre. Vise le 50-50 !", min:2},
   duel:    {name:"La meilleure réponse", help:"Tout le monde écrit, tout le monde vote.", min:3},
   qui:     {name:"Qui est le plus…",   help:"Vote pour quelqu'un du groupe.", min:3},
@@ -168,7 +172,7 @@ function act(a, v){
   if(!S.g) return;
   const msg = {t:"act", pid, r:S.round, step:S.g.step, a, v};
   if(isHost) return onPlayer(msg);
-  if(a !== "pass") pending = msg;
+  if(!["pass","reroll","rule"].includes(a)) pending = msg;   // ces actions ne se répètent pas
   send("up", msg);
   render();
 }
@@ -236,6 +240,7 @@ function armTimers(){
   clearTimers();
   const g = S.g; if(!g) return;
   if(g.type==="garde" && g.step==="brief") later(g.until - Date.now(), ()=>{ if(S.g.step==="brief") gardeForce(S.g); });
+  if(PLUS[g.type] && g.until && g.step!=="results") later(g.until - Date.now(), ()=>PLUS[g.type].force(S.g));
   if(g.type==="bombe" && g.step==="live") later(H.secret.boomAt - Date.now(), explode);
   if(["reflexe","tap","chrono"].includes(g.type) && g.step==="play") later(g.type==="chrono"?30000:18000, ()=>finish(S.g));
 }
@@ -255,6 +260,7 @@ function start(type){
   if(type==="reflexe"){ g.step="play"; g.wait = 2000 + Math.round(Math.random()*4000); }
   if(type==="tap" || type==="chrono") g.step="play";
   if(type==="garde") gardeStart(g);
+  if(PLUS[type]) PLUS[type].start(g);
   armTimers(); publish();
 }
 /* qui doit répondre à l'étape en cours */
@@ -266,6 +272,7 @@ function voters(g){
 }
 function handle(g, id, a, v){
   if(g.type==="garde") return gardeHandle(g, id, a, v);
+  if(PLUS[g.type]) return PLUS[g.type].handle(g, id, a, v);
   const sec = H.secret;
   if(a==="pass"){ // bombe et défi
     if(g.type==="bombe" && g.step==="live" && id===g.who){
@@ -319,6 +326,7 @@ function add(id, n){ if(S.players[id]) S.players[id].score += n; }
 function finish(g){
   if(!g || g.step==="results") return;
   if(g.type==="garde") return gardeForce(g);
+  if(PLUS[g.type]) return PLUS[g.type].force(g);
   const sec = H.secret, votes = Object.entries(sec.votes);
   const n = votes.length, pct = c => n ? Math.round(c*100/n) : 0;
   const count = v => votes.filter(x=>x[1]===v).length;
@@ -454,6 +462,7 @@ function vGame(sent){
   const prompt = () => g.type==="mais" ? card(`${esc(g.prompt)}<br><span style="color:var(--gold)">${esc(g.suite||"")}</span>`) : card(esc(g.prompt));
 
   if(g.type==="garde") h += vGarde(g, done);
+  if(PLUS[g.type]) h += PLUS[g.type].view(g, done);
   if(g.type==="mais"){
     if(g.step==="write"){
       h += card(esc(g.prompt));
@@ -513,7 +522,7 @@ function vGame(sent){
   if(isHost){
     h += `<hr style="border-color:var(--card2);margin:18px 0">`;
     if(g.step==="results") h += btn("start",`Encore « ${G.name} »`,"gold",g.type) + btn("menu","Autre jeu");
-    else h += (g.type==="garde" && g.step!=="setup" ? btn("force","Passer cette étape ⏭️","ghost") : g.step==="vote"||g.step==="play"||(g.step==="write"&&g.type==="duel") ? btn("force","Ne plus attendre ⏭️","ghost") : "") + btn("menu","Annuler ce jeu","ghost");
+    else h += ((g.type==="garde" && g.step!=="setup") || (PLUS[g.type] && g.step!=="prep") ? btn("force","Passer cette étape ⏭️","ghost") : g.step==="vote"||g.step==="play"||(g.step==="write"&&g.type==="duel") ? btn("force","Ne plus attendre ⏭️","ghost") : "") + btn("menu","Annuler ce jeu","ghost");
   }
   return h;
 }
@@ -585,6 +594,7 @@ document.addEventListener("click", e=>{
   const b = e.target.closest("[data-do]"); if(!b) return;
   const d = b.dataset.do, a = b.dataset.arg;
   if(d[0]==="g") return gardeClick(b);
+  if(d[0]==="x") return plusClick(b);
   if(d==="emoji"){ profile.emoji = a; if($("name")) profile.name = clean($("name").value,16); render(true); }
   if(d==="nophoto"){ if($("name")) profile.name = clean($("name").value,16); delete profile.photo; photoChanged(); }
   if(d==="create") createGame();
