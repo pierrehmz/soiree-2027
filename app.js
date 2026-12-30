@@ -1,7 +1,7 @@
 "use strict";
 /* À augmenter à chaque mise à jour, ici ET dans index.html (data-v et ?v=).
    Si le navigateur a gardé une ancienne page en cache, on recharge la bonne. */
-const VERSION = "4";
+const VERSION = "5";
 if(document.documentElement.dataset.v !== VERSION && !location.search.includes("v="+VERSION))
   location.replace(location.pathname + "?v=" + VERSION + location.hash);
 /* Le téléphone qui crée la partie (l'hôte) fait tourner le jeu. Les autres envoient
@@ -15,17 +15,17 @@ const BROKERS = window.__BROKERS || [
 ];
 const EMOJIS = ["🦊","🐼","🐸","🦁","🐙","🦄","🐝","🐧","🦖","🐨","🦩","🐯"];
 const GAMES = {
-  garde:   {icon:"🚨", name:"Garde à vue",        help:"Deux duos, deux alibis, zéro contradiction.", min:4},
-  mais:    {icon:"💰", name:"Oui, MAIS…",        help:"Ajoute une suite, les autres votent pour ou contre. Vise le 50-50 !", min:2},
-  duel:    {icon:"✍️", name:"La meilleure réponse", help:"Tout le monde écrit, tout le monde vote.", min:3},
-  qui:     {icon:"👉", name:"Qui est le plus…",   help:"Vote pour quelqu'un du groupe.", min:3},
-  prefere: {icon:"⚖️", name:"Tu préfères ?",      help:"Deux choix, un seul possible.", min:2},
-  mentir:  {icon:"🤥", name:"2 vérités, 1 mensonge", help:"Démasque le mensonge.", min:3},
-  defi:    {icon:"🔥", name:"Défi",               help:"Une personne tirée au sort relève le défi.", min:2},
-  bombe:   {icon:"💣", name:"La bombe",           help:"Dis un mot, passe la bombe avant l'explosion.", min:2},
-  reflexe: {icon:"⚡", name:"Réflexes",           help:"Tape dès que l'écran passe au vert.", min:2},
-  tap:     {icon:"👆", name:"Tapotage",           help:"Le plus de taps en 10 secondes.", min:2},
-  chrono:  {icon:"⏱️", name:"10 secondes pile",   help:"Arrête le chrono à 10,00 sans le voir.", min:2}
+  garde:   {name:"Garde à vue",        help:"Deux duos, deux alibis, zéro contradiction.", min:4},
+  mais:    {name:"Oui, MAIS…",        help:"Ajoute une suite, les autres votent pour ou contre. Vise le 50-50 !", min:2},
+  duel:    {name:"La meilleure réponse", help:"Tout le monde écrit, tout le monde vote.", min:3},
+  qui:     {name:"Qui est le plus…",   help:"Vote pour quelqu'un du groupe.", min:3},
+  prefere: {name:"Tu préfères ?",      help:"Deux choix, un seul possible.", min:2},
+  mentir:  {name:"2 vérités, 1 mensonge", help:"Démasque le mensonge.", min:3},
+  defi:    {name:"Défi",               help:"Une personne tirée au sort relève le défi.", min:2},
+  bombe:   {name:"La bombe",           help:"Dis un mot, passe la bombe avant l'explosion.", min:2},
+  reflexe: {name:"Réflexes",           help:"Tape dès que l'écran passe au vert.", min:2},
+  tap:     {name:"Tapotage",           help:"Le plus de taps en 10 secondes.", min:2},
+  chrono:  {name:"10 secondes pile",   help:"Arrête le chrono à 10,00 sans le voir.", min:2}
 };
 
 const $ = id => document.getElementById(id);
@@ -386,7 +386,7 @@ const hero = (id, text) => S.players[id] ? `<div class="hero">${avatar(id)}<p>${
 const N = id => esc(S.players[id]?.name || "?");
 const btn = (action, label, cls="", arg="") => `<button class="${cls}" data-do="${action}" data-arg="${esc(arg)}">${label}</button>`;
 const bar = (label, pct, cls="") => `<div class="bar ${cls}"><i style="width:${pct}%"></i><div><span>${label}</span><span>${pct}%</span></div></div>`;
-const card = t => `<div class="card big">${t}</div>`;
+const card = t => `<div class="card big">${t.replace(/ (?=[?!:»])/g,"\u00a0")}</div>`;
 const chips = (ids, done=[]) => `<div class="chips">${ids.map(id=>`<span class="chip ${done.includes(id)?"ok":""} ${S.players[id].on?"":"off"}">${P(id)}</span>`).join("")}</div>`;
 
 function render(force){
@@ -422,7 +422,7 @@ function vHome(){
   const inv = location.hash.slice(1).toUpperCase();
   const invited = /^[A-Z]{5}[0-9]$/.test(inv);
   const joining = code && !isHost;
-  return `<h1>Soirée 2027 🎉</h1><p class="mut">Les mini-jeux du Nouvel An, chacun sur son téléphone.</p>
+  return `<div class="cover"><h1>Soirée 2027</h1></div><p class="mut">Les mini-jeux du Nouvel An, chacun sur son téléphone</p>
   <div class="card">
     <input id="name" data-k="name${esc(profile.name)}" maxlength="16" placeholder="Ton prénom" aria-label="Ton prénom" value="${esc(profile.name)}" autocomplete="off">
     ${vPhoto()}
@@ -433,19 +433,22 @@ function vHome(){
   : invited ? btn("join","Rejoindre la partie","gold",inv) + btn("nohash","Créer une autre partie","ghost")
   : btn("create","Créer une partie","gold") + `<p class="mut">ou rejoins avec un code</p><input data-k="code" id="codein" maxlength="6" placeholder="CODE" aria-label="Code de la partie" spellcheck="false" autocapitalize="characters" autocomplete="off">` + btn("joincode","Rejoindre")}`;
 }
+const art = k => `linear-gradient(#0006,#0000 55%),url(img/${k}.webp)`;
 function vLobby(){
   const ids = Object.keys(S.players), n = ids.filter(i=>S.players[i].on).length;
   const ranking = [...ids].sort((a,b)=>S.players[b].score-S.players[a].score);
   const scores = ranking.some(i=>S.players[i].score) ? `<div class="card"><h2>🏆 Classement</h2>${ranking.map((i,k)=>`<div class="rank"><span class="pos">${["🥇","🥈","🥉"][k]||k+1}</span>${P(i)}<b>${Number(S.players[i].score)}</b></div>`).join("")}</div>` : "";
   const invite = `<div class="card"><p class="mut">Pour rejoindre : scanne ou entre le code</p><div id="qr"></div><div class="code">${esc(S.code)}</div>${btn("copy","Copier le lien d'invitation","ghost")}</div>`;
-  const games = isHost ? `<h2>Choisis un jeu</h2><div class="grid">${Object.entries(GAMES).map(([k,v])=>`<button class="${k==="garde"?"wide":""}" data-do="start" data-arg="${k}" ${n<v.min?"disabled":""}><b>${v.icon}</b>${v.name}${n<v.min?`<br><small>${v.min} joueurs min.</small>`:""}</button>`).join("")}</div>${btn("random","🎲 Jeu au hasard","pink")}`
-    : `<div class="card big">En attente du prochain jeu…</div>`;
+  const tile = ([k,v]) => `<button class="tile ${k==="garde"?"wide":""}" style="background-image:${art(k)}" data-do="start" data-arg="${k}" ${n<v.min?"disabled":""}>
+    <span class="t">${v.name}</span>${k==="garde"?`<span class="d">${v.help}</span>`:""}${n<v.min?`<span class="need">Il faut ${v.min} joueurs</span>`:""}</button>`;
+  const games = isHost ? `<div class="top"><h2>On joue à quoi ?</h2>${btn("random","Au hasard","pink")}</div><div class="grid">${Object.entries(GAMES).map(tile).join("")}</div>`
+    : `<div class="cover"><h2>Le prochain jeu arrive…</h2></div>`;
   return `<h2>${n} joueur${n>1?"s":""} connecté${n>1?"s":""}</h2>${chips(ids)}${n<2 ? invite+scores+games : games+scores+invite}
   ${vPhoto()}${isHost?`<p class="mut">Garde cette page ouverte : c'est ton téléphone qui fait tourner la partie.</p>`+btn("reset","Remettre les scores à zéro","ghost"):""}${btn("leave","Quitter la partie","ghost")}`;
 }
 function vGame(sent){
   const g = S.g, G = GAMES[g.type], mine = g.who===pid, done = g.done.includes(pid)||sent;
-  let h = `<h2>${G.icon} ${G.name}</h2>`;
+  let h = `<div class="gamehead"><img src="img/${g.type}.webp" alt="" width="60" height="60"><h2>${G.name}</h2></div>`;
   const waiting = () => { const v = isHost ? voters(g) : Object.keys(S.players).filter(i=>S.players[i].on && (g.step==="write"&&g.who ? i===g.who : !(g.who===i && ["mais","mentir","defi"].includes(g.type))));
     return `<p class="mut">${done?"✅ C'est envoyé ! ":""}Réponses : ${g.done.length}/${v.length}</p>${chips(v,g.done)}`; };
   const prompt = () => g.type==="mais" ? card(`${esc(g.prompt)}<br><span style="color:var(--gold)">${esc(g.suite||"")}</span>`) : card(esc(g.prompt));
@@ -633,9 +636,12 @@ function countdown(){
   const d = new Date(2027,0,1) - Date.now();
   if(d <= 0){ $("count").textContent = "🎆 Bonne année 2027 ! 🎆"; return; }
   const h = Math.floor(d/36e5), m = Math.floor(d/6e4)%60, s = Math.floor(d/1e3)%60;
-  $("count").textContent = `🎆 ${h} h ${String(m).padStart(2,"0")} min ${String(s).padStart(2,"0")} s`;
+  $("count").textContent = `Minuit dans ${h} h ${String(m).padStart(2,"0")} min ${String(s).padStart(2,"0")} s`;
 }
 setInterval(countdown, 1000); countdown();
+
+/* charger les images à l'avance pour qu'elles s'affichent d'un coup */
+Object.keys(GAMES).forEach(k=>{ new Image().src = `img/${k}.webp`; });
 
 /* reprise après un rechargement de page */
 (function boot(){
