@@ -1,4 +1,9 @@
 "use strict";
+/* À augmenter à chaque mise à jour, ici ET dans index.html (data-v et ?v=).
+   Si le navigateur a gardé une ancienne page en cache, on recharge la bonne. */
+const VERSION = "3";
+if(document.documentElement.dataset.v !== VERSION && !location.search.includes("v="+VERSION))
+  location.replace(location.pathname + "?v=" + VERSION + location.hash);
 /* Le téléphone qui crée la partie (l'hôte) fait tourner le jeu. Les autres envoient
    leurs réponses à travers un relais MQTT public ; tout est chiffré avec le code. */
 const C = window.CONTENT;
@@ -367,9 +372,12 @@ function explode(){
 function menu(){ clearTimers(); S.round++; S.phase="lobby"; S.g=null; publish(); }
 
 /* ---------- affichage ---------- */
-let lastSig = "", localRound = -1, local = {};
-const face = (data, emoji) => isPhoto(data) ? `<img class="face" src="${data}" alt="">` : emoji;
-const P = id => S.players[id] ? `${face(S.players[id].ph ? PHOTOS[id]?.data : null, S.players[id].emoji)} ${esc(S.players[id].name)}` : "?";
+let lastSig = "", lastStep = "", localRound = -1, local = {};
+const face = (data, emoji) => isPhoto(data) ? `<img class="face" src="${data}" alt="" width="28" height="28">` : `<span class="face emoji" aria-hidden="true">${emoji}</span>`;
+const avatar = id => face(S.players[id].ph ? PHOTOS[id]?.data : null, S.players[id].emoji);
+const P = id => S.players[id] ? `<span class="who">${avatar(id)}<span>${esc(S.players[id].name)}</span></span>` : "?";
+const hero = (id, text) => S.players[id] ? `<div class="hero">${avatar(id)}<p>${text}</p></div>` : "";
+const N = id => esc(S.players[id]?.name || "?");
 const btn = (action, label, cls="", arg="") => `<button class="${cls}" data-do="${action}" data-arg="${esc(arg)}">${label}</button>`;
 const bar = (label, pct, cls="") => `<div class="bar ${cls}"><i style="width:${pct}%"></i><div><span>${label}</span><span>${pct}%</span></div></div>`;
 const card = t => `<div class="card big">${t}</div>`;
@@ -389,10 +397,18 @@ function render(force){
     if(keep[e.dataset.k]!==undefined) e.value = keep[e.dataset.k];
     if(e.dataset.k===focus) e.focus();
   });
+  const step = S ? [S.round, S.phase, S.g?.step].join() : "";
+  if(step !== lastStep){ lastStep = step; scrollTo(0,0); }
+  const turn = S?.g && S.g.who===pid && ["write","act","live"].includes(S.g.step) ? step : "";
+  if(turn && turn !== lastTurn) buzz(120);
+  if(S?.g?.type==="bombe" && S.g.step==="results" && boomed !== S.round){ boomed = S.round; buzz([200,80,400]); }
+  lastTurn = turn;
   if($("qr") && window.qrcode){ const q = qrcode(0,"M"); q.addData(location.href); q.make(); $("qr").innerHTML = q.createSvgTag({scalable:true, margin:0}); }
 }
+let lastTurn = "", boomed = -1;
+function buzz(p){ try{ navigator.vibrate?.(p); }catch{} }
 function vPhoto(){
-  return `<label class="upload">${profile.photo ? face(profile.photo,"")+" Changer ma photo" : "📷 Mettre ma photo"}<input type="file" id="photo" accept="image/*" hidden></label>`
+  return `<label class="upload">${profile.photo ? face(profile.photo,"")+" Changer ma photo" : "📷 Mettre ma photo"}<input type="file" id="photo" accept="image/*" class="vh"></label>`
     + (profile.photo ? btn("nophoto","Revenir à l'emoji","ghost") : "");
 }
 function vHome(){
@@ -401,23 +417,23 @@ function vHome(){
   const joining = code && !isHost;
   return `<h1>Soirée 2027 🎉</h1><p class="mut">Les mini-jeux du Nouvel An, chacun sur son téléphone.</p>
   <div class="card">
-    <input id="name" data-k="name${esc(profile.name)}" maxlength="16" placeholder="Ton prénom" value="${esc(profile.name)}" autocomplete="off">
+    <input id="name" data-k="name${esc(profile.name)}" maxlength="16" placeholder="Ton prénom" aria-label="Ton prénom" value="${esc(profile.name)}" autocomplete="off">
     ${vPhoto()}
-    <div class="emo">${EMOJIS.map(e=>`<button class="${e===profile.emoji?"sel":""}" data-do="emoji" data-arg="${e}">${e}</button>`).join("")}</div>
+    <div class="emo" ${profile.photo?"hidden":""}>${EMOJIS.map(e=>`<button class="${e===profile.emoji?"sel":""}" data-do="emoji" data-arg="${e}" aria-label="Choisir ${e}" aria-pressed="${e===profile.emoji}">${e}</button>`).join("")}</div>
   </div>
   ${screenError?`<p class="mut">${esc(screenError)}</p>`:""}
   ${joining?`<p class="mut">On attend le téléphone qui a créé la partie… Vérifie que sa page est bien ouverte.</p>${btn("leave","Annuler","ghost")}`
   : invited ? btn("join","Rejoindre la partie","gold",inv) + btn("nohash","Créer une autre partie","ghost")
-  : btn("create","Créer une partie","gold") + `<p class="mut">ou rejoins avec un code</p><input data-k="code" id="codein" maxlength="6" placeholder="CODE" autocapitalize="characters" autocomplete="off">` + btn("joincode","Rejoindre")}`;
+  : btn("create","Créer une partie","gold") + `<p class="mut">ou rejoins avec un code</p><input data-k="code" id="codein" maxlength="6" placeholder="CODE" aria-label="Code de la partie" spellcheck="false" autocapitalize="characters" autocomplete="off">` + btn("joincode","Rejoindre")}`;
 }
 function vLobby(){
   const ids = Object.keys(S.players), n = ids.filter(i=>S.players[i].on).length;
   const ranking = [...ids].sort((a,b)=>S.players[b].score-S.players[a].score);
-  const scores = ranking.some(i=>S.players[i].score) ? `<div class="card"><h2>🏆 Classement</h2>${ranking.map((i,k)=>`<p>${["🥇","🥈","🥉"][k]||k+1+"."} ${P(i)} — <b>${S.players[i].score}</b></p>`).join("")}</div>` : "";
+  const scores = ranking.some(i=>S.players[i].score) ? `<div class="card"><h2>🏆 Classement</h2>${ranking.map((i,k)=>`<div class="rank"><span class="pos">${["🥇","🥈","🥉"][k]||k+1}</span>${P(i)}<b>${Number(S.players[i].score)}</b></div>`).join("")}</div>` : "";
   const invite = `<div class="card"><p class="mut">Pour rejoindre : scanne ou entre le code</p><div id="qr"></div><div class="code">${esc(S.code)}</div>${btn("copy","Copier le lien d'invitation","ghost")}</div>`;
   const games = isHost ? `<h2>Choisis un jeu</h2><div class="grid">${Object.entries(GAMES).map(([k,v])=>`<button data-do="start" data-arg="${k}" ${n<v.min?"disabled":""}><b>${v.icon}</b>${v.name}${n<v.min?`<br><small>${v.min} joueurs min.</small>`:""}</button>`).join("")}</div>${btn("random","🎲 Jeu au hasard","pink")}`
     : `<div class="card big">En attente du prochain jeu…</div>`;
-  return `<h2>${n} joueur${n>1?"s":""} connecté${n>1?"s":""}</h2>${chips(ids)}${games}${invite}${scores}
+  return `<h2>${n} joueur${n>1?"s":""} connecté${n>1?"s":""}</h2>${chips(ids)}${n<2 ? invite+scores+games : games+scores+invite}
   ${vPhoto()}${isHost?`<p class="mut">Garde cette page ouverte : c'est ton téléphone qui fait tourner la partie.</p>`+btn("reset","Remettre les scores à zéro","ghost"):""}${btn("leave","Quitter la partie","ghost")}`;
 }
 function vGame(sent){
@@ -431,7 +447,7 @@ function vGame(sent){
     if(g.step==="write"){
       h += card(esc(g.prompt));
       h += mine && !done ? `<p class="mut">C'est à toi ! Invente la suite. Plus le vote est proche de 50-50, plus tu gagnes.</p><textarea data-k="w${S.round}" id="w" maxlength="140" rows="3" placeholder="…mais tu dois"></textarea>${btn("idea","🎲 Donne-moi une idée","ghost")}${btn("write","Envoyer","gold")}`
-        : `<p class="mut">${P(g.who)} écrit la suite…</p>`;
+        : hero(g.who, `${N(g.who)} écrit la suite…`);
     } else if(g.step==="vote"){
       h += prompt();
       if(!mine && !done) h += `<div class="row">${btn("vote","👍 Pour, je prends","green","pour")}${btn("vote","👎 Contre","red","contre")}</div>`;
@@ -446,41 +462,42 @@ function vGame(sent){
       h += waiting();
     } else if(g.step==="vote"){
       h += prompt() + (done?"":`<p class="mut">Vote pour la meilleure</p>`+g.options.filter(o=>o.by!==pid).map(o=>btn("vote",esc(o.text),"",o.id)).join("")) + waiting();
-    } else h += prompt() + g.res.list.map((r,i)=>`<div class="card"><p class="big">${i===0&&r.c?"👑 ":""}${esc(r.text)}</p><p class="mut">${P(r.by)} · ${r.c} vote${r.c>1?"s":""}</p></div>`).join("");
+    } else h += prompt() + g.res.list.map((r,i)=>`<div class="card"><p class="big">${i===0&&r.c?"👑 ":""}${esc(r.text)}</p><div class="rank">${P(r.by)}<b>${r.c} vote${r.c>1?"s":""}</b></div></div>`).join("");
   }
   if(g.type==="qui" || g.type==="prefere"){
-    h += prompt();
+    if(g.type==="qui") h += prompt();
     if(g.step==="vote"){
-      if(!done) h += g.type==="qui" ? Object.keys(S.players).filter(i=>S.players[i].on).map(i=>btn("vote",P(i),"",i)).join("")
-        : btn("vote",esc(g.options[0]),"pink",0) + `<p class="mut">ou</p>` + btn("vote",esc(g.options[1]),"gold",1);
+      if(!done) h += g.type==="qui" ? `<div class="people">${Object.keys(S.players).filter(i=>S.players[i].on).map(i=>btn("vote",P(i),"",i)).join("")}</div>`
+        : `<div class="duo">${btn("vote",esc(g.options[0]),"pink",0)}<p class="mut">ou</p>${btn("vote",esc(g.options[1]),"gold",1)}</div>`;
+      else if(g.type==="prefere") h += card(`${esc(g.options[0])}<br><span class="mut">ou</span><br>${esc(g.options[1])}`);
       h += waiting();
     } else h += g.res.bars.map(b=>bar(g.type==="qui"?P(b[0]):esc(b[0]),b[1])).join("") + (g.res.bars.some(b=>b[1]===100)?card("Unanimité ! 🤝"):"");
   }
   if(g.type==="mentir"){
     if(g.step==="write"){
       h += mine && !done ? `<p class="mut">Écris deux vérités sur toi et un mensonge.</p><input data-k="a${S.round}" id="a" maxlength="90" placeholder="Vérité n°1"><input data-k="b${S.round}" id="b" maxlength="90" placeholder="Vérité n°2"><input data-k="c${S.round}" id="c" maxlength="90" placeholder="Le mensonge 🤥">${btn("lie","Envoyer","gold")}`
-        : card(`${P(g.who)} prépare son mensonge…`);
+        : hero(g.who, `${N(g.who)} prépare son mensonge…`);
     } else if(g.step==="vote"){
       h += card(`Où est le mensonge de ${P(g.who)} ?`) + (!mine && !done ? g.options.map((o,i)=>btn("vote",esc(o),"",i)).join("") : g.options.map(o=>`<div class="card">${esc(o)}</div>`).join("")) + waiting();
     } else h += card(`Le mensonge de ${P(g.who)} :<br><span style="color:var(--pink)">${esc(g.options[g.res.lie])}</span>`) + g.res.bars.map((b,i)=>bar(esc(b[0]),b[1],i===g.res.lie?"r":"")).join("");
   }
   if(g.type==="defi"){
-    h += card(`${P(g.who)}<br><br>${esc(g.prompt)}`);
+    h += hero(g.who, mine ? "C'est à toi !" : `Au tour de ${N(g.who)}`) + card(esc(g.prompt));
     if(g.step==="act") h += mine || isHost ? btn("ready","Défi terminé : on vote !","gold") + (mine?btn("pass","Je passe (gage)","ghost"):"") : `<p class="mut">Regarde bien, tu vas voter !</p>`;
     else if(g.step==="vote") h += (!mine && !done ? `<div class="row">${btn("vote","✅ Réussi","green","oui")}${btn("vote","❌ Raté","red","non")}</div>`:"") + waiting();
     else h += (g.res ? bar("✅ Réussi",g.res.p,"g") + card(g.res.ok?"Défi réussi ! +200":"Défi raté 😬") : card("Défi refusé 🙈")) + (g.gage?card("Gage : "+esc(g.gage)):"");
   }
   if(g.type==="bombe"){
     h += card(esc(g.prompt));
-    if(g.step==="live") h += mine ? `<div class="card big">💣 Tu as la bombe !<br>Dis un mot à voix haute puis passe.</div>${btn("pass","Passer la bombe ➡️","red")}` : card(`💣 chez ${P(g.who)}`);
-    else h += card(`💥 BOUM !<br>${P(g.who)} : −50 pts`) + card("Gage : "+esc(g.gage));
+    if(g.step==="live") h += mine ? `<div class="card big">💣 Tu as la bombe !<br>Dis un mot à voix haute puis passe.</div>${btn("pass","Passer la bombe ➡️","red")}` : hero(g.who, `💣 ${N(g.who)} a la bombe !`);
+    else h += hero(g.who, `💥 BOUM ! ${N(g.who)} perd 50 pts`) + card("Gage : "+esc(g.gage));
   }
   if(g.type==="reflexe" || g.type==="tap" || g.type==="chrono"){
     if(g.step==="play"){
       const intro = {reflexe:"Appuie dès que la zone devient VERTE. Pas avant !", tap:"Au premier tap, tu as 10 secondes.", chrono:"Lance le chrono puis arrête-le à 10,00 s. Il se cache après 3 s."}[g.type];
       h += `<p class="mut">${intro}</p>`;
       h += done ? waiting() : `<button id="tapzone" class="${g.type==="reflexe"?"red":"gold"}">${g.type==="reflexe"?"Attends…":g.type==="tap"?"TAPE !":"Démarrer"}</button>`;
-    } else h += g.res.rank.map((r,i)=>`<div class="card">${["🥇","🥈","🥉"][i]||i+1+"."} <b>${P(r.id)}</b> — ${r.txt}${r.pts?` <span style="color:var(--gold)">+${r.pts}</span>`:""}</div>`).join("") || card("Personne n'a joué");
+    } else h += g.res.rank.map((r,i)=>`<div class="card rank"><span class="pos">${["🥇","🥈","🥉"][i]||i+1}</span>${P(r.id)}<b>${esc(r.txt)}${r.pts?` <span style="color:var(--gold)">+${r.pts}</span>`:""}</b></div>`).join("") || card("Personne n'a joué");
   }
   if(isHost){
     h += `<hr style="border-color:var(--card2);margin:18px 0">`;
@@ -540,11 +557,12 @@ document.addEventListener("change", e=>{
   img.onload = ()=>{
     // recadrage carré au centre, petite taille
     const c = document.createElement("canvas"), side = Math.min(img.width, img.height);
-    c.width = c.height = 112;
-    c.getContext("2d").drawImage(img, (img.width-side)/2, (img.height-side)/2, side, side, 0, 0, 112, 112);
+    c.width = c.height = 160;
+    c.getContext("2d").drawImage(img, (img.width-side)/2, (img.height-side)/2, side, side, 0, 0, 160, 160);
     URL.revokeObjectURL(url);
-    const data = c.toDataURL("image/jpeg", .7);
-    if(!isPhoto(data)) return;
+    let data = "";
+    for(const q of [.75,.6,.45,.3]){ data = c.toDataURL("image/jpeg", q); if(isPhoto(data)) break; }
+    if(!isPhoto(data)) return img.onerror();
     profile.photo = data; profile.ph = Date.now(); screenError = ""; photoChanged();
   };
   img.onerror = ()=>{ URL.revokeObjectURL(url); screenError = "Cette image n'a pas pu être lue, essaie-en une autre."; render(true); };
