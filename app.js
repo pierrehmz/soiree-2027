@@ -1,7 +1,7 @@
 "use strict";
 /* À augmenter à chaque mise à jour, ici ET dans index.html (data-v et ?v=).
    Si le navigateur a gardé une ancienne page en cache, on recharge la bonne. */
-const VERSION = "8";
+const VERSION = "9";
 if(document.documentElement.dataset.v !== VERSION && !location.search.includes("v="+VERSION))
   location.replace(location.pathname + "?v=" + VERSION + location.hash);
 /* Le téléphone qui crée la partie (l'hôte) fait tourner le jeu. Les autres envoient
@@ -451,8 +451,8 @@ function vLobby(){
   const ranking = [...ids].sort((a,b)=>S.players[b].score-S.players[a].score);
   const scores = ranking.some(i=>S.players[i].score) ? `<div class="card"><h2>🏆 Classement</h2>${ranking.map((i,k)=>`<div class="rank"><span class="pos">${["🥇","🥈","🥉"][k]||k+1}</span>${P(i)}<b>${Number(S.players[i].score)}</b></div>`).join("")}</div>` : "";
   const invite = `<div class="card"><p class="mut">Pour rejoindre : scanne ou entre le code</p><div id="qr"></div><div class="code">${esc(S.code)}</div>${btn("copy","Copier le lien d'invitation","ghost")}</div>`;
-  const tile = ([k,v]) => `<button class="tile ${k==="garde"?"wide":""}" style="background-image:${art(k)}" data-do="start" data-arg="${k}" ${n<v.min?"disabled":""}>
-    <span class="t">${v.name}</span>${k==="garde"?`<span class="d">${v.help}</span>`:""}${n<v.min?`<span class="need">Il faut ${v.min} joueurs</span>`:""}</button>`;
+  const tile = ([k,v]) => `<div class="cell ${k==="garde"?"wide":""}"><button class="tile" style="background-image:${art(k)}" data-do="start" data-arg="${k}" ${n<v.min?"disabled":""}>
+    <span class="t">${v.name}</span>${k==="garde"?`<span class="d">${v.help}</span>`:""}${n<v.min?`<span class="need">Il faut ${v.min} joueurs</span>`:""}</button>${infoBtn(k)}</div>`;
   const games = isHost ? `<div class="top"><h2>On joue à quoi ?</h2>${btn("random","Au hasard","pink")}</div>${tabsView()}<div class="grid">${ONGLETS[tab][1].map(k=>tile([k,GAMES[k]])).join("")}</div>`
     : `<div class="cover"><h2>Le prochain jeu arrive…</h2></div>`;
   return `<h2>${n} joueur${n>1?"s":""} connecté${n>1?"s":""}</h2>${chips(ids)}${n<2 ? invite+scores+games : games+scores+invite}
@@ -460,7 +460,7 @@ function vLobby(){
 }
 function vGame(sent){
   const g = S.g, G = GAMES[g.type], mine = g.who===pid, done = g.done.includes(pid)||sent;
-  let h = `<div class="gamehead"><img src="img/${g.type}.webp" alt="" width="60" height="60"><h2>${G.name}</h2></div>`;
+  let h = `<div class="gamehead"><img src="img/${g.type}.webp" alt="" width="60" height="60"><h2>${G.name}</h2>${infoBtn(g.type)}</div>`;
   const waiting = () => { const v = isHost ? voters(g) : Object.keys(S.players).filter(i=>S.players[i].on && (g.step==="write"&&g.who ? i===g.who : !(g.who===i && ["mais","mentir","defi"].includes(g.type))));
     return `<p class="mut">${done?"✅ C'est envoyé ! ":""}Réponses : ${g.done.length}/${v.length}</p>${chips(v,g.done)}`; };
   const prompt = () => g.type==="mais" ? card(`${esc(g.prompt)}<br><span style="color:var(--gold)">${esc(g.suite||"")}</span>`) : card(esc(g.prompt));
@@ -597,6 +597,8 @@ document.addEventListener("change", e=>{
 document.addEventListener("click", e=>{
   const b = e.target.closest("[data-do]"); if(!b) return;
   const d = b.dataset.do, a = b.dataset.arg;
+  if(d==="rules") return showRules(a);
+  if(d==="rulesclose") return $("rules").close();
   if(d[0]==="g") return gardeClick(b);
   if(d[0]==="x") return plusClick(b);
   if(d==="emoji"){ profile.emoji = a; if($("name")) profile.name = clean($("name").value,16); render(true); }
