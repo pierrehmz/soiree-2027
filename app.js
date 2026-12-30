@@ -1,7 +1,7 @@
 "use strict";
 /* À augmenter à chaque mise à jour, ici ET dans index.html (data-v et ?v=).
    Si le navigateur a gardé une ancienne page en cache, on recharge la bonne. */
-const VERSION = "7";
+const VERSION = "8";
 if(document.documentElement.dataset.v !== VERSION && !location.search.includes("v="+VERSION))
   location.replace(location.pathname + "?v=" + VERSION + location.hash);
 /* Le téléphone qui crée la partie (l'hôte) fait tourner le jeu. Les autres envoient
@@ -16,6 +16,8 @@ const BROKERS = window.__BROKERS || [
 const EMOJIS = ["🦊","🐼","🐸","🦁","🐙","🦄","🐝","🐧","🦖","🐨","🦩","🐯"];
 const GAMES = {
   garde:   {name:"Garde à vue",        help:"Deux duos, deux alibis, zéro contradiction.", min:4},
+  intrus:  {name:"L'intrus",            help:"Un mot commun, un mot proche : qui est l'intrus ?", min:3},
+  motbombe:{name:"La bombe des mots",   help:"Ton mot commence par la dernière lettre du précédent.", min:2},
   piege:   {name:"Qui est piégé ?",       help:"Un vrai piège, une victime qui bluffe.", min:4},
   imposteur:{name:"Le faux expert",       help:"Trois experts, un seul ment.", min:4},
   regle:   {name:"La règle secrète",      help:"Sors de la pièce, puis trouve la règle.", min:3},
@@ -172,7 +174,7 @@ function act(a, v){
   if(!S.g) return;
   const msg = {t:"act", pid, r:S.round, step:S.g.step, a, v};
   if(isHost) return onPlayer(msg);
-  if(!["pass","reroll","rule"].includes(a)) pending = msg;   // ces actions ne se répètent pas
+  if(!["pass","reroll","rule","word"].includes(a)) pending = msg;   // ces actions ne se répètent pas
   send("up", msg);
   render();
 }
@@ -241,6 +243,7 @@ function armTimers(){
   const g = S.g; if(!g) return;
   if(g.type==="garde" && g.step==="brief") later(g.until - Date.now(), ()=>{ if(S.g.step==="brief") gardeForce(S.g); });
   if(PLUS[g.type] && g.until && g.step!=="results") later(g.until - Date.now(), ()=>PLUS[g.type].force(S.g));
+  if(PLUS[g.type]?.arm) PLUS[g.type].arm(g);
   if(g.type==="bombe" && g.step==="live") later(H.secret.boomAt - Date.now(), explode);
   if(["reflexe","tap","chrono"].includes(g.type) && g.step==="play") later(g.type==="chrono"?30000:18000, ()=>finish(S.g));
 }
@@ -413,9 +416,10 @@ function render(force){
   });
   const step = S ? [S.round, S.phase, S.g?.step].join() : "";
   if(step !== lastStep){ lastStep = step; scrollTo(0,0); if(S?.g?.type==="garde") buzz(80); }
-  const turn = S?.g && S.g.who===pid && ["write","act","live"].includes(S.g.step) ? step : "";
+  const turn = S?.g && S.g.who===pid && ["write","act","live"].includes(S.g.step?.split(":")[0]) ? step : "";
   if(turn && turn !== lastTurn) buzz(120);
-  if(S?.g?.type==="bombe" && S.g.step==="results" && boomed !== S.round){ boomed = S.round; buzz([200,80,400]); }
+  if(["bombe","motbombe"].includes(S?.g?.type) && S.g.step==="results" && boomed !== S.round){ boomed = S.round; buzz([200,80,400]); }
+  if(turn && turn !== lastTurn && $("xw")) $("xw").focus();
   lastTurn = turn;
   self.tickClock?.();
   if($("qr") && window.qrcode){ const q = qrcode(0,"M"); q.addData(location.href); q.make(); $("qr").innerHTML = q.createSvgTag({scalable:true, margin:0}); }
@@ -449,7 +453,7 @@ function vLobby(){
   const invite = `<div class="card"><p class="mut">Pour rejoindre : scanne ou entre le code</p><div id="qr"></div><div class="code">${esc(S.code)}</div>${btn("copy","Copier le lien d'invitation","ghost")}</div>`;
   const tile = ([k,v]) => `<button class="tile ${k==="garde"?"wide":""}" style="background-image:${art(k)}" data-do="start" data-arg="${k}" ${n<v.min?"disabled":""}>
     <span class="t">${v.name}</span>${k==="garde"?`<span class="d">${v.help}</span>`:""}${n<v.min?`<span class="need">Il faut ${v.min} joueurs</span>`:""}</button>`;
-  const games = isHost ? `<div class="top"><h2>On joue à quoi ?</h2>${btn("random","Au hasard","pink")}</div><div class="grid">${Object.entries(GAMES).map(tile).join("")}</div>`
+  const games = isHost ? `<div class="top"><h2>On joue à quoi ?</h2>${btn("random","Au hasard","pink")}</div>${tabsView()}<div class="grid">${ONGLETS[tab][1].map(k=>tile([k,GAMES[k]])).join("")}</div>`
     : `<div class="cover"><h2>Le prochain jeu arrive…</h2></div>`;
   return `<h2>${n} joueur${n>1?"s":""} connecté${n>1?"s":""}</h2>${chips(ids)}${n<2 ? invite+scores+games : games+scores+invite}
   ${vPhoto()}${isHost?`<p class="mut">Garde cette page ouverte : c'est ton téléphone qui fait tourner la partie.</p>`+btn("reset","Remettre les scores à zéro","ghost"):""}${btn("leave","Quitter la partie","ghost")}`;

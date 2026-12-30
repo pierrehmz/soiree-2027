@@ -212,8 +212,147 @@ secret: {
 };
 let trapSel = "";
 function plusClick(b){
-  const d = b.dataset.do;
+  const d = b.dataset.do, val = id => clean($(id).value,40);
+  if(d==="xword"){ wordShown = wordShown===S.round ? -1 : S.round; render(true); }
+  if(d==="xguess" && val("xguess")) act("guess", val("xguess"));
+  if(d==="xword2" && val("xw")) act("word", val("xw"));
+  if(d==="xtab"){ tab = b.dataset.arg; if(tab==="action") loadWords(); render(true); }
   if(d==="xsel"){ trapSel = b.dataset.arg; render(true); }
   if(d==="x") act(b.dataset.a, b.dataset.arg);
   if(d==="xrule"){ const v = clean($("xrule").value,140); if(v) act("rule", v); }
 }
+
+/* ================= L'intrus et La bombe des mots ================= */
+/* paires : le mot du groupe et celui de l'intrus (tirés dans un sens ou dans l'autre) */
+PLUS_TEXTES.paires = [
+  ["Raclette","Fondue"],["Plage","Piscine"],["Père Noël","Lutin"],["Champagne","Cidre"],["Chat","Lapin"],["Guitare","Violon"],
+  ["Croissant","Pain au chocolat"],["Boîte de nuit","Karaoké"],["Mariage","Anniversaire"],["Dentiste","Coiffeur"],["Train","Métro"],["Pizza","Quiche"],
+  ["Camping","Hôtel"],["Vampire","Zombie"],["Ski","Luge"],["Moustique","Guêpe"],["Netflix","Cinéma"],["Pirate","Viking"],
+  ["Barbe","Moustache"],["Ketchup","Mayonnaise"],["Belle-mère","Grand-mère"],["Tatouage","Piercing"],["Sieste","Grasse matinée"],["Feu d'artifice","Orage"],
+  ["Tinder","Instagram"],["Montagnes russes","Grande roue"],["Couette","Manteau"],["Gueule de bois","Grippe"],["Trottinette","Vélo"],["Astronaute","Pilote"],
+  ["Chaussettes","Gants"],["Jacuzzi","Sauna"],["Selfie","Photo de classe"],["Crêpe","Gaufre"],["Lune","Soleil"],["Ex","Voisin"]
+];
+const plain = s => String(s).toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+const letters = s => plain(s).replace(/[^a-z0-9]/g,"");
+let wordShown = -1, dico = null, dicoAsked = false;
+/* dictionnaire : seul le téléphone de l'hôte le charge ; sans lui, tous les mots passent */
+function loadWords(){
+  if(dicoAsked) return; dicoAsked = true;
+  fetch("mots.txt").then(r=>r.ok ? r.text() : Promise.reject()).then(t=>{ dico = t; }).catch(()=>{ dicoAsked = false; });
+}
+/* dernière lettre utilisable : presque aucun mot ne commence par K, W, X, Y ou Z */
+const nextLetter = w => [...w].reverse().find(c=>!"kwxyz".includes(c)) || "a";
+
+Object.assign(PLUS, {
+/* ---- L'intrus : un mot commun, un mot proche, et parfois un fantôme sans mot ---- */
+intrus: {
+  start(g){
+    const ids = shuffle(online()), n = ids.length, bad = n>=10?3:n>=7?2:1, ghost = n>=5?1:0;
+    const [a,b] = shuffle(pick("paires"));
+    g.role = {}; g.words = {}; g.pair = {civil:a, intrus:b}; g.all = shuffle(ids); g.alive = [...g.all]; g.turn = 1; g.nb = {bad, ghost};
+    ids.forEach((id,i)=>{ const r = i<bad ? "intrus" : i<bad+ghost ? "fantome" : "civil"; g.role[id] = r; g.words[id] = r==="intrus" ? b : r==="civil" ? a : ""; });
+    go(g,"word");
+  },
+  clue(g){ // la personne qui commence n'est jamais le fantôme
+    g.order = shuffle(g.alive); const k = g.order.findIndex(i=>g.role[i]!=="fantome"); g.order = [...g.order.slice(k), ...g.order.slice(0,k)];
+    H.secret.votes = {}; g.res = null; go(g,"clue:"+g.turn);
+  },
+  voters: g => g.alive.filter(i=>S.players[i]?.on),
+  handle(g, id, a, v){
+    const k = g.step.split(":")[0];
+    if(k==="word" && a==="ok" && g.alive.includes(id) && !g.done.includes(id)){ g.done.push(id); if(this.voters(g).every(i=>g.done.includes(i))) this.clue(g); return publish(); }
+    if(k==="clue" && a==="ok" && id===S.host){ go(g,"vote:"+g.turn); return publish(); }
+    if(k==="vote" && a==="vote"){ const all = takeVote(g,id,v,this.voters(g),g.alive.filter(i=>i!==id)); if(all===null) return; return all ? this.count(g) : publish(); }
+    if(k==="guess" && a==="guess" && id===g.out){ const s = clean(v,40); if(!letters(s)) return; g.guess = s; return this.after(g, letters(s)===letters(g.pair.civil)); }
+    if(k==="out" && a==="next" && id===S.host) this.next(g);
+  },
+  count(g){
+    const bars = tallyBars(votesOf()); g.res = {bars}; g.guess = null;
+    g.out = bars.length && !(bars[1] && bars[1][1]===bars[0][1]) ? bars[0][0] : null;
+    if(g.out) g.alive = g.alive.filter(i=>i!==g.out);
+    if(g.out && g.role[g.out]==="fantome"){ go(g,"guess:"+g.turn); return publish(); }
+    this.after(g,false);
+  },
+  after(g, ghostWins){
+    const left = r => g.alive.filter(i=>g.role[i]===r).length;
+    g.win = ghostWins ? "fantome" : left("intrus")+left("fantome")===0 ? "civil" : left("civil")<=1 ? "intrus" : null;
+    if(g.win==="fantome") add(g.out,250);
+    if(g.win==="civil") g.all.filter(i=>g.role[i]==="civil").forEach(i=>add(i,100));
+    if(g.win==="intrus") g.all.filter(i=>g.role[i]!=="civil").forEach(i=>add(i,200));
+    go(g,"out:"+g.turn); publish();
+  },
+  next(g){ if(g.win) go(g,"results"); else { g.turn++; this.clue(g); } publish(); },
+  force(g){
+    const k = g.step.split(":")[0];
+    if(k==="word") this.clue(g); else if(k==="clue") go(g,"vote:"+g.turn); else if(k==="vote") return this.count(g);
+    else if(k==="guess") return this.after(g,false); else return this.next(g);
+    publish();
+  },
+  view(g, done){
+    const k = g.step.split(":")[0], inGame = g.all.includes(pid), alive = g.alive.includes(pid), R = {civil:"du groupe", intrus:"l'intrus", fantome:"le fantôme"};
+    const mine = !inGame ? mut("Tu rejoindras la prochaine partie.") : wordShown===S.round
+      ? `<button class="secretword" data-do="xword">${g.words[pid] ? `<small>Ton mot</small>${esc(g.words[pid])}` : "<small>Tu es le fantôme</small>Tu n'as pas de mot"}<small>Toucher pour cacher</small></button>`
+      : `<button class="secretword hid" data-do="xword">Toucher pour voir ton mot<small>Cache ton écran !</small></button>`;
+    const nb = `${g.nb.bad} intrus${g.nb.ghost?" et 1 fantôme sans mot":""}`;
+    if(k==="word") return card(`Il y a ${nb} parmi vous.`) + mine + mut("L'intrus a un mot proche des autres, et il ne le sait pas. C'est peut-être toi !") + (alive ? (done ? "" : xbtn("ok","J'ai vu mon mot","gold")) : "") + progress(g, g.alive, done);
+    if(k==="clue") return `<h2>Tour ${g.turn} : un indice chacun</h2>` + mut("Dans cet ordre, dites chacun UN mot en rapport avec le vôtre, sans le révéler.") + `<div class="card">${g.order.map((i,n)=>`<div class="rank"><span class="pos">${n+1}</span>${P(i)}</div>`).join("")}</div>` + mine
+      + (isHost ? xbtn("ok","Tout le monde a parlé, on vote","gold") : mut(`${N(S.host)} lancera le vote.`));
+    if(k==="vote") return card("Qui éliminez-vous ?") + (alive && !done ? voteGrid(g.alive.filter(i=>i!==pid)) : "") + (inGame && !alive ? mut("Tu es éliminé, tu ne votes plus.") : "") + progress(g, this.voters(g), done) + (alive ? mine : "");
+    if(k==="guess") return hero(g.out, `${N(g.out)} était le fantôme !`) + (g.out===pid ? card("Dernière chance : quel était le mot du groupe ?") + `<input id="xguess" data-k="f${S.round}" maxlength="40" placeholder="Le mot du groupe…" aria-label="Le mot du groupe" autocomplete="off">` + `<button class="gold" data-do="xguess">Proposer ce mot</button>` : mut("S'il devine le mot du groupe, il gagne. Ne dites rien !"));
+    if(k==="out"){
+      const fin = g.win ? card({civil:"Le groupe a gagné !", intrus:"L'intrus a gagné !", fantome:`${N(g.out)} a trouvé le mot et gagne !`}[g.win]) : mut("La partie continue.");
+      return (g.out ? hero(g.out, `${N(g.out)} était ${R[g.role[g.out]]}`) : card("Égalité, personne n'est éliminé")) + (g.guess && g.win!=="fantome" ? mut(`Sa proposition : « ${esc(g.guess)} », c'est raté.`) : "") + barsView(g.res.bars, g.out) + fin
+        + (isHost ? xbtn("next", g.win ? "Voir les mots" : "Tour suivant","gold") : "");
+    }
+    return card(`Le mot du groupe : ${esc(g.pair.civil)}<br><span style="color:var(--pink)">Celui de l'intrus : ${esc(g.pair.intrus)}</span>`)
+      + `<div class="card">${g.all.map(i=>`<div class="rank">${P(i)}<b>${{civil:"Groupe",intrus:"Intrus",fantome:"Fantôme"}[g.role[i]]}</b></div>`).join("")}</div>`;
+  }
+},
+/* ---- La bombe des mots : chaque mot commence par la dernière lettre du précédent ---- */
+motbombe: {
+  start(g){
+    loadWords(); g.order = shuffle(online()); g.who = g.order[0]; g.letter = rand([..."abcdefilmoprst"]); g.words = []; g.n = 0; g.err = "";
+    H.secret.boomAt = Date.now() + 35000 + Math.random()*45000; go(g,"live:0");
+  },
+  arm(g){ loadWords(); if(g.step.startsWith("live")) later(H.secret.boomAt - Date.now(), ()=>this.boom(S.g)); },
+  pass(g){
+    const i = g.order.indexOf(g.who), ring = [...g.order.slice(i+1), ...g.order.slice(0,i)];
+    g.who = ring.find(x=>S.players[x]?.on) || g.who; g.n++; g.err = ""; go(g,"live:"+g.n); publish();
+  },
+  handle(g, id, a, v){
+    if(!g.step.startsWith("live") || id!==g.who || a!=="word") return;
+    const raw = clean(v,30), w = plain(raw), no = t => { g.err = t; publish(); };
+    if(!/^[a-z]+$/.test(w)) return no("Un seul mot, sans espace ni tiret.");
+    if(w[0]!==g.letter) return no(`Il faut un mot en ${g.letter.toUpperCase()}.`);
+    if(w.length<3) return no("Au moins 3 lettres.");
+    if(g.words.some(x=>plain(x.w)===w)) return no(`« ${raw} » a déjà été dit.`);
+    if(dico && !dico.includes("\n"+w+"\n")) return no(`« ${raw} » n'est pas dans le dictionnaire.`);
+    g.words.push({w:raw.toLowerCase(), by:id}); add(id,10); g.letter = nextLetter(w); this.pass(g);
+  },
+  force(g){ if(g.step.startsWith("live")) this.pass(g); },
+  boom(g){
+    if(!g.step.startsWith("live")) return;
+    add(g.who,-50); g.order.filter(i=>i!==g.who).forEach(i=>add(i,25)); g.gage = pick("gages"); go(g,"results"); publish();
+  },
+  view(g){
+    const last = g.words.at(-1), big = `<div class="letter">${g.letter.toUpperCase()}</div>`;
+    if(g.step==="results") return hero(g.who, `BOUM ! ${N(g.who)} perd 50 pts`) + mut(`Il fallait un mot en ${g.letter.toUpperCase()}.`) + card("Gage : "+esc(g.gage))
+      + (g.words.length ? `<div class="card"><b>${g.words.length} mot${g.words.length>1?"s":""} trouvé${g.words.length>1?"s":""}</b><p>${g.words.map(x=>esc(x.w)).join(" → ")}</p></div>` : "");
+    const prev = last ? mut(`${N(last.by)} a écrit « ${esc(last.w)} »`) : mut("Premier mot de la partie");
+    if(g.who!==pid) return hero(g.who, `${N(g.who)} a la bombe !`) + prev + big + mut("Il faut un mot qui commence par cette lettre.");
+    return `<h2>À toi, vite !</h2>` + prev + big + (g.err ? `<p class="err" role="alert">${esc(g.err)}</p>` : "")
+      + `<input id="xw" data-k="m${S.round}-${g.n}" maxlength="30" placeholder="Un mot en ${g.letter.toUpperCase()}…" aria-label="Ton mot" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="red" data-do="xword2">Envoyer et passer la bombe</button>`;
+  }
+}
+});
+/* la touche Entrée du clavier envoie le mot */
+document.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.id==="xw"){ e.preventDefault(); document.querySelector("[data-do=xword2]")?.click(); } });
+
+/* ================= rangement du menu ================= */
+const ONGLETS = {
+  bluff:  ["Bluff",  ["garde","intrus","piege","imposteur","regle","secret","mentir"]],
+  votes:  ["Votes",  ["mais","prefere","qui","duel"]],
+  action: ["Action", ["motbombe","bombe","defi","reflexe","tap","chrono"]]
+};
+let tab = "bluff";
+const tabsView = () => `<div class="tabs" role="tablist">${Object.entries(ONGLETS).map(([k,[name,list]])=>`<button role="tab" aria-selected="${k===tab}" data-do="xtab" data-arg="${k}">${name} <small>${list.length}</small></button>`).join("")}</div>`;
