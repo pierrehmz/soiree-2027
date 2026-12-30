@@ -5,69 +5,75 @@
 window.AFFAIRES = [
   { titre:"Le casse du rayon fromage", accusation:"Cette nuit, 43 kilos de comté ont disparu d'un supermarché. La caméra a filmé deux silhouettes et un caddie qui grince.",
     alibi:["À 20 h, vous étiez au bowling « Le Strike d'Or », sur la piste 7.","Vous y êtes allés dans une Twingo verte, prêtée par tante Josiane.","Vous avez perdu contre un groupe de retraités qui s'appelle « Les Quilles Molles ».","Sur place, vous avez mangé ______ et l'un de vous s'est taché.","À 22 h 30, la machine à boules est tombée en panne. C'est ______ qui l'a réparée.","Vous êtes rentrés à minuit en écoutant ______ dans la voiture."],
-    faits:[["Où étiez-vous à 20 heures ?","Au bowling « Le Strike d'Or »"],["Sur quelle piste avez-vous joué ?","La piste 7"],["De quelle couleur était la voiture ?","Verte"],["À qui appartient la voiture ?","Tante Josiane"],["Comment s'appelait l'équipe adverse ?","Les Quilles Molles"],["À quelle heure la machine est-elle tombée en panne ?","22 h 30"]],
-    trous:["Qu'avez-vous mangé au bowling ?","Qui a réparé la machine à boules ?","Qu'écoutiez-vous dans la voiture au retour ?"],
-    pieges:["Qui de vous deux conduisait ?","Quel était votre score final ?","De quelle couleur étaient vos chaussures de bowling ?"] },
+    faits:[["Où étiez-vous hier soir, à 20 heures ?","Au bowling « Le Strike d'Or »"],["Sur quelle piste avez-vous joué ?","La piste 7"],["De quelle couleur était la voiture que vous avez prise ?","Verte"],["À qui avez-vous emprunté la voiture ?","Tante Josiane"],["Contre quelle équipe avez-vous perdu ?","Les Quilles Molles"],["À quelle heure avez-vous vu la machine à boules tomber en panne ?","22 h 30"]],
+    trous:["Qu'avez-vous mangé sur place ?","Qui avez-vous vu réparer la machine à boules ?","Qu'écoutiez-vous dans la voiture en rentrant ?"],
+    pieges:["Lequel de vous deux conduisait ?","Lequel de vous deux a eu le meilleur score ?","De quelle couleur étaient les chaussures qu'on vous a prêtées ?"] },
   { titre:"L'enlèvement du nain de jardin", accusation:"Gérard, le nain de jardin du maire, a été enlevé. Une demande de rançon de 12 € a été retrouvée dans sa boîte aux lettres.",
     alibi:["Dimanche après-midi, vous étiez à un cours de poterie à Limoges.","La prof s'appelle Solange et elle a un perroquet nommé Ministre.","Vous avez fabriqué ensemble un vase raté en forme de ______.","À 16 h, il y a eu une coupure de courant de 20 minutes.","Pendant la coupure, vous avez tous ______ pour passer le temps.","Le cours coûtait 35 €, et vous avez payé avec ______."],
-    faits:[["Dans quelle ville étiez-vous ?","Limoges"],["Quelle activité faisiez-vous ?","De la poterie"],["Comment s'appelle la prof ?","Solange"],["Comment s'appelle son perroquet ?","Ministre"],["À quelle heure a eu lieu la coupure de courant ?","16 h"],["Combien coûtait le cours ?","35 €"]],
-    trous:["Quelle forme avait votre vase ?","Qu'avez-vous fait pendant la coupure de courant ?","Comment avez-vous payé ?"],
-    pieges:["Où est le vase aujourd'hui ?","Combien de personnes participaient au cours ?","Qu'a dit le perroquet ?"] },
+    faits:[["Que faisiez-vous dimanche après-midi ?","Un cours de poterie"],["Dans quelle ville étiez-vous dimanche ?","Limoges"],["Comment s'appelait votre prof ?","Solange"],["Comment s'appelait le perroquet que vous avez vu ?","Ministre"],["À quelle heure avez-vous eu une coupure de courant ?","16 h"],["Combien avez-vous payé le cours ?","35 €"]],
+    trous:["Quelle forme avait le vase que vous avez fabriqué ?","Que faisiez-vous pendant la coupure de courant ?","Avec quoi avez-vous payé ?"],
+    pieges:["Où avez-vous mis votre vase en rentrant ?","Combien étiez-vous à ce cours ?","Que vous a dit le perroquet ?"] },
   { titre:"Le sabotage du mariage", accusation:"Au mariage de Kévin et Priscilla, la pièce montée a été remplacée par 200 nuggets. Les mariés demandent justice.",
     alibi:["Ce samedi-là, vous étiez en randonnée au lac des Trois Marmottes.","Vous êtes partis à 7 h 15 du matin avec un guide nommé Bertrand.","L'un de vous s'est tordu la cheville : c'était ______.","À midi, vous avez croisé ______ sur le sentier.","Un orage a éclaté à 14 h et vous vous êtes abrités dans une cabane de berger.","Dans la cabane, vous avez trouvé ______ et 6 boîtes de sardines."],
-    faits:[["Quel lac avez-vous visité ?","Le lac des Trois Marmottes"],["À quelle heure êtes-vous partis ?","7 h 15"],["Comment s'appelait le guide ?","Bertrand"],["À quelle heure l'orage a-t-il éclaté ?","14 h"],["Où vous êtes-vous abrités ?","Dans une cabane de berger"],["Combien y avait-il de boîtes de sardines ?","6"]],
-    trous:["Lequel de vous deux s'est tordu la cheville ?","Qui ou quoi avez-vous croisé sur le sentier ?","Qu'avez-vous trouvé dans la cabane avec les sardines ?"],
-    pieges:["Pourquoi n'étiez-vous pas au mariage ?","De quelle couleur était le sac à dos du guide ?","Combien de temps êtes-vous restés dans la cabane ?"] },
+    faits:[["Où étiez-vous samedi, le jour du mariage ?","Au lac des Trois Marmottes"],["À quelle heure êtes-vous partis le matin ?","7 h 15"],["Comment s'appelait le guide qui vous accompagnait ?","Bertrand"],["À quelle heure avez-vous été surpris par l'orage ?","14 h"],["Où vous êtes-vous abrités pendant l'orage ?","Dans une cabane de berger"],["Combien de boîtes de sardines avez-vous trouvées ?","6"]],
+    trous:["Lequel de vous deux s'est tordu la cheville ?","Qui ou quoi avez-vous croisé sur le sentier à midi ?","Qu'avez-vous trouvé à côté des boîtes de sardines ?"],
+    pieges:["Pourquoi n'êtes-vous pas allés au mariage ?","De quelle couleur était le sac à dos de votre guide ?","Combien de temps êtes-vous restés à l'abri ?"] },
   { titre:"Le braquage du manège", accusation:"Le pompon du manège de la place a été volé en plein tour. Onze enfants sont sous le choc.",
     alibi:["À 15 h, vous étiez chez le coiffeur « Tif'Tastique », rue des Lilas.","Le coiffeur s'appelle Marcello et il pleurait à cause de ______.","L'un de vous a demandé une coupe inspirée de ______.","Vous avez attendu 45 minutes en lisant un magazine de pêche.","Une cliente est partie sans payer : elle portait un manteau rouge.","Pour se faire pardonner l'attente, Marcello vous a offert ______."],
-    faits:[["Comment s'appelle le salon de coiffure ?","Tif'Tastique"],["Dans quelle rue se trouve-t-il ?","Rue des Lilas"],["Comment s'appelle le coiffeur ?","Marcello"],["Combien de temps avez-vous attendu ?","45 minutes"],["Que lisiez-vous en attendant ?","Un magazine de pêche"],["Comment était habillée la cliente partie sans payer ?","Un manteau rouge"]],
-    trous:["Pourquoi le coiffeur pleurait-il ?","De quoi s'inspirait la coupe demandée ?","Que vous a offert le coiffeur ?"],
-    pieges:["Lequel de vous deux est passé en premier ?","Quelle musique passait dans le salon ?","Combien avez-vous payé en tout ?"] },
+    faits:[["Où étiez-vous à 15 heures ?","Chez le coiffeur « Tif'Tastique »"],["Dans quelle rue étiez-vous ?","Rue des Lilas"],["Comment s'appelait votre coiffeur ?","Marcello"],["Combien de temps avez-vous attendu votre tour ?","45 minutes"],["Que lisiez-vous pour patienter ?","Un magazine de pêche"],["Que portait la cliente que vous avez vue partir sans payer ?","Un manteau rouge"]],
+    trous:["Pourquoi votre coiffeur pleurait-il ?","De quoi s'inspirait la coupe que l'un de vous a demandée ?","Que vous a-t-on offert pour s'excuser de l'attente ?"],
+    pieges:["Lequel de vous deux est passé en premier ?","Quelle musique entendiez-vous dans le salon ?","Combien avez-vous payé en tout ?"] },
   { titre:"Le piratage du karaoké", accusation:"Au karaoké municipal, toutes les chansons ont été remplacées par le générique de la météo pendant trois heures.",
     alibi:["Vendredi soir, vous dîniez au restaurant « La Moule Joyeuse », à la table 12.","Le serveur, Jean-Eudes, a renversé une carafe sur ______.","Vous avez tous les deux commandé le menu à 24 €.","À la table d'à côté, un couple se disputait à propos de ______.","À 21 h 40, le chef est sorti de cuisine déguisé en homard.","En dessert, vous avez partagé ______."],
-    faits:[["Comment s'appelle le restaurant ?","La Moule Joyeuse"],["À quelle table étiez-vous ?","La table 12"],["Comment s'appelle le serveur ?","Jean-Eudes"],["À quel prix était votre menu ?","24 €"],["En quoi le chef était-il déguisé ?","En homard"],["À quelle heure le chef est-il sorti de cuisine ?","21 h 40"]],
-    trous:["Sur quoi ou sur qui la carafe s'est-elle renversée ?","Pourquoi le couple d'à côté se disputait-il ?","Quel dessert avez-vous partagé ?"],
-    pieges:["Qui a payé l'addition ?","Qu'avez-vous bu ?","Combien de pourboire avez-vous laissé ?"] },
+    faits:[["Où dîniez-vous vendredi soir ?","Au restaurant « La Moule Joyeuse »"],["À quelle table étiez-vous assis ?","La table 12"],["Comment s'appelait votre serveur ?","Jean-Eudes"],["Combien coûtait le menu que vous avez commandé ?","24 €"],["En quoi était déguisé le chef que vous avez vu sortir de cuisine ?","En homard"],["À quelle heure avez-vous vu le chef sortir de cuisine ?","21 h 40"]],
+    trous:["Sur qui ou sur quoi avez-vous vu la carafe se renverser ?","Pourquoi vos voisins de table se disputaient-ils ?","Quel dessert avez-vous partagé ?"],
+    pieges:["Lequel de vous deux a payé l'addition ?","Qu'avez-vous bu pendant le repas ?","Combien avez-vous laissé de pourboire ?"] },
   { titre:"La fugue de l'autruche", accusation:"Quelqu'un a ouvert l'enclos du zoo. Une autruche a été vue sur le périphérique, à 60 km/h.",
     alibi:["Mardi matin, vous aidiez un ami nommé Fabrice à déménager.","Son appartement est au 5e étage, sans ascenseur.","Le meuble le plus lourd était ______.","À 11 h, vous avez cassé ______ et vous ne lui avez jamais dit.","Le camion de location était jaune, avec un pneu crevé.","Pour vous remercier, Fabrice vous a donné 2 pizzas et ______."],
-    faits:[["Qui aidiez-vous ce jour-là ?","Fabrice"],["À quel étage habite-t-il ?","Au 5e étage"],["Y avait-il un ascenseur ?","Non"],["De quelle couleur était le camion ?","Jaune"],["Quel problème avait le camion ?","Un pneu crevé"],["Combien de pizzas avez-vous reçues ?","2"]],
-    trous:["Quel était le meuble le plus lourd ?","Qu'avez-vous cassé ?","Qu'avez-vous reçu en plus des pizzas ?"],
-    pieges:["Dans quelle ville a-t-il emménagé ?","À quelle heure avez-vous fini ?","Depuis quand connaissez-vous cet ami ?"] },
+    faits:[["Que faisiez-vous mardi matin ?","Un déménagement"],["Comment s'appelle l'ami que vous aidiez ?","Fabrice"],["À quel étage deviez-vous monter ?","Au 5e étage"],["Avez-vous pris l'ascenseur ?","Non, il n'y en avait pas"],["De quelle couleur était le camion que vous aviez loué ?","Jaune"],["Quel problème avez-vous eu avec le camion ?","Un pneu crevé"],["Combien de pizzas vous a-t-on données ?","2"]],
+    trous:["Quel était le meuble le plus lourd que vous avez porté ?","Qu'avez-vous cassé sans jamais le dire ?","Que vous a-t-on donné en plus des pizzas ?"],
+    pieges:["Dans quelle ville avez-vous déposé les meubles ?","À quelle heure avez-vous fini ?","Depuis combien d'années connaissez-vous cet ami ?"] },
   { titre:"Le trafic de chaussettes", accusation:"300 chaussettes gauches ont été volées dans une laverie. Les droites sont en cellule psychologique.",
     alibi:["Mercredi soir, vous étiez au cinéma « Le Rex Étoilé » pour la séance de 19 h 50.","Le film s'appelait « Le Retour du Plombier 3 ».","Vous étiez assis au rang F, derrière une personne qui portait ______.","Au milieu du film, l'un de vous s'est mis à ______.","Le projecteur a grillé 10 minutes avant la fin.","Vous n'avez donc jamais su si ______ mourait à la fin."],
-    faits:[["Comment s'appelle le cinéma ?","Le Rex Étoilé"],["À quelle heure était la séance ?","19 h 50"],["Quel film avez-vous vu ?","Le Retour du Plombier 3"],["À quel rang étiez-vous assis ?","Le rang F"],["Quel incident a interrompu le film ?","Le projecteur a grillé"],["Combien de minutes restait-il avant la fin ?","10 minutes"]],
-    trous:["Que portait la personne assise devant vous ?","Qu'a fait l'un de vous au milieu du film ?","De quel personnage ignorez-vous le sort ?"],
-    pieges:["Pop-corn sucré ou salé ?","Vous a-t-on remboursé, et combien ?","Lequel de vous deux a choisi le film ?"] },
+    faits:[["Où étiez-vous mercredi soir ?","Au cinéma « Le Rex Étoilé »"],["À quelle heure commençait votre séance ?","19 h 50"],["Quel film êtes-vous allés voir ?","Le Retour du Plombier 3"],["À quel rang étiez-vous assis ?","Le rang F"],["Pourquoi n'avez-vous pas vu la fin du film ?","Le projecteur a grillé"],["Combien de minutes du film avez-vous ratées ?","10 minutes"]],
+    trous:["Que portait la personne assise devant vous ?","Qu'est-ce que l'un de vous s'est mis à faire au milieu du film ?","Quel personnage du film vous inquiète encore, faute d'avoir vu la fin ?"],
+    pieges:["Avez-vous pris du pop-corn sucré ou salé ?","Combien vous a-t-on remboursé ?","Lequel de vous deux a choisi le film ?"] },
   { titre:"Le feu d'artifice prématuré", accusation:"Le feu d'artifice du Nouvel An est parti à 17 h 12, en pleine sieste de la maison de retraite.",
     alibi:["À 17 h, vous étiez dans un train entre Lyon et Dijon, voiture 14.","Le train est resté bloqué 50 minutes à cause de ______ sur la voie.","Votre voisine de siège, Monique, tricotait une écharpe orange.","Pour passer le temps, vous avez joué à ______ avec elle.","Le contrôleur portait un bonnet de Père Noël.","En descendant, vous avez oublié ______ dans le train."],
-    faits:[["Quel trajet faisiez-vous ?","Lyon – Dijon"],["Dans quelle voiture étiez-vous ?","La voiture 14"],["Combien de temps le train est-il resté bloqué ?","50 minutes"],["Comment s'appelait votre voisine ?","Monique"],["De quelle couleur était l'écharpe ?","Orange"],["Que portait le contrôleur sur la tête ?","Un bonnet de Père Noël"]],
-    trous:["Qu'est-ce qui bloquait la voie ?","À quoi avez-vous joué ?","Qu'avez-vous oublié dans le train ?"],
-    pieges:["Qu'alliez-vous faire à l'arrivée ?","Lequel de vous était côté fenêtre ?","Qu'avez-vous mangé dans le train ?"] }
+    faits:[["Où étiez-vous à 17 heures ?","Dans un train"],["Quel trajet faisiez-vous ?","Lyon – Dijon"],["Dans quelle voiture étiez-vous assis ?","La voiture 14"],["Combien de temps êtes-vous restés bloqués ?","50 minutes"],["Comment s'appelait votre voisine de siège ?","Monique"],["De quelle couleur était l'écharpe que tricotait votre voisine ?","Orange"],["Que portait sur la tête le contrôleur que vous avez croisé ?","Un bonnet de Père Noël"]],
+    trous:["Qu'est-ce qui bloquait votre train ?","À quoi avez-vous joué avec votre voisine ?","Qu'avez-vous oublié en descendant ?"],
+    pieges:["Qu'alliez-vous faire à l'arrivée ?","Lequel de vous deux était côté fenêtre ?","Qu'avez-vous mangé pendant le trajet ?"] }
 ];
 const BRIEF_MS = 5*60*1000, NB_Q = 10;
-const ROLES = {"1":"Duo 1", "2":"Duo 2", E:"Enquête", S:"Public"};
+const ROLES = {"1":"Duo 1", "2":"Duo 2", E:"Inspecteur", S:"Public"};
 
 /* ---------- hôte ---------- */
 const gKind = g => g.step.split(":")[0];
 const gTurn = g => Number(g.step.split(":")[1]) || 0;
 const inspectors = g => g.insp || g.duos[1-gTurn(g)];   // sans enquêteurs dédiés : l'autre duo interroge
 const withRole = (g, r) => Object.keys(S.players).filter(id => (g.roles[id]||"S") === r);
-const rolesOk = g => withRole(g,"1").length===2 && withRole(g,"2").length===2 && [0,2].includes(withRole(g,"E").length);
+const rolesOk = g => withRole(g,"1").length===2 && withRole(g,"2").length===2 && (withRole(g,"E").length===2 || (withRole(g,"E").length===0 && online().length<6));
 function dealRoles(g){
-  const ids = shuffle(online()), deck = ids.length>=6 ? ["1","1","2","2","E","E"] : ["1","1","2","2"];
+  // dès 6 joueurs : deux inspecteurs hors des duos, en priorité ceux qui ne l'ont pas encore été
+  const past = H.used.insp || [], times = id => past.filter(x=>x===id).length;
+  const big = online().length>=6;
+  const ids = big ? shuffle(online()).sort((a,b)=>times(a)-times(b)) : shuffle(online());
+  const deck = big ? ["E","E","1","1","2","2"] : ["1","1","2","2"];
   g.roles = {}; ids.forEach((id,i)=>g.roles[id] = deck[i] || "S");
 }
 function gardeStart(g){ g.step = "setup"; dealRoles(g); }
 function gardeBrief(g){
   g.duos = [withRole(g,"1"), withRole(g,"2")];
-  const e = withRole(g,"E"); g.insp = e.length===2 ? e : null;
+  const e = withRole(g,"E"); g.insp = e.length===2 ? shuffle(e) : null;
+  if(g.insp) H.used.insp = [...(H.used.insp||[]), ...g.insp];
   const two = [pick("affaires"), pick("affaires")];
   g.cases = two.map(c=>({titre:c.titre, accusation:c.accusation, alibi:c.alibi}));
-  H.secret.qs = two.map(c=>shuffle([
-    ...shuffle(c.faits).slice(0,5).map(([q,a])=>({q,a})),
+  // toujours commencer par « où étiez-vous ? », car les questions suivantes en dévoilent la réponse
+  H.secret.qs = two.map(c=>[{q:c.faits[0][0], a:c.faits[0][1]}, ...shuffle([
+    ...shuffle(c.faits.slice(1)).slice(0,4).map(([q,a])=>({q,a})),
     ...c.trous.map(q=>({q, trou:1})),
     ...shuffle(c.pieges).slice(0,2).map(q=>({q, piege:1}))
-  ]).slice(0,NB_Q));
+  ])].slice(0,NB_Q));
   g.pts = [0,0]; g.log = [[],[]];
   g.step = "brief"; g.done = []; g.until = Date.now() + BRIEF_MS;
   armTimers();
@@ -149,19 +155,19 @@ function vGarde(g, done){
   const k = gKind(g), t = gTurn(g);
   if(k==="setup"){
     const mine = g.roles[pid]||"S";
-    if(!isHost) return card(`Tu es : ${{"1":"suspect, duo 1","2":"suspect, duo 2",E:"à l'enquête",S:"dans le public"}[mine]}`) + `<p class="mut">On prépare les équipes…</p>`;
+    if(!isHost) return card(`Tu es : ${{"1":"suspect, duo 1","2":"suspect, duo 2",E:"inspecteur",S:"dans le public"}[mine]}`) + `<p class="mut">On prépare les équipes…</p>`;
     const e = withRole(g,"E").length;
     return `<p class="mut">Touche une personne pour changer son rôle.</p>
       ${Object.keys(S.players).map(i=>`<button class="rank role r${g.roles[i]||"S"}" data-do="g" data-a="role" data-arg="${esc(i)}">${P(i)}<b>${ROLES[g.roles[i]||"S"]}</b></button>`).join("")}
       ${btn("gmix","🎲 Mélanger les rôles","ghost")}
-      <p class="mut">${rolesOk(g) ? (e ? "Les 2 personnes à l'enquête interrogent les deux duos." : "Personne à l'enquête : chaque duo interrogera l'autre.") : "Il faut 2 personnes par duo, et 0 ou 2 à l'enquête."}</p>
+      <p class="mut">${rolesOk(g) ? (e ? "Les 2 inspecteurs interrogent les deux duos." : "Pas d'inspecteurs à part : chaque duo interrogera l'autre.") : online().length>=6 ? "Il faut 2 personnes par duo et 2 inspecteurs." : "Il faut 2 personnes par duo, et 0 ou 2 inspecteurs."}</p>
       <button class="gold" data-do="ggo" ${rolesOk(g)?"":"disabled"}>Donner les alibis</button>`;
   }
   if(k==="results"){
     const [a,b] = g.pts, lose = a===b ? null : a<b ? 0 : 1;
     return card(lose===null ? "Égalité ! Tout le monde ressort libre." : `🚔 Le pire alibi : duo ${lose+1}`) +
       g.duos.map((d,i)=>`<div class="card"><div class="rank"><b>Duo ${i+1}</b><span style="flex:1"></span><b class="score">${g.pts[i]}/${NB_Q}</b></div>${pair(d)}${dots(g.log[i])}</div>`).join("") +
-      (lose===null ? "" : card("Gage pour le duo "+(lose+1)+" : "+esc(g.gage))) + `<p class="mut">+30 pts par bonne réponse au classement${g.insp?", +100 pour l'enquête":""}</p>`;
+      (lose===null ? "" : card("Gage pour le duo "+(lose+1)+" : "+esc(g.gage))) + `<p class="mut">+30 pts par bonne réponse au classement${g.insp?", +100 pour les inspecteurs":""}</p>`;
   }
   const duo = g.duos.findIndex(d=>d.includes(pid));
   if(k==="brief"){

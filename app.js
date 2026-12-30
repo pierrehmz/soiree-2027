@@ -1,7 +1,7 @@
 "use strict";
 /* À augmenter à chaque mise à jour, ici ET dans index.html (data-v et ?v=).
    Si le navigateur a gardé une ancienne page en cache, on recharge la bonne. */
-const VERSION = "5";
+const VERSION = "6";
 if(document.documentElement.dataset.v !== VERSION && !location.search.includes("v="+VERSION))
   location.replace(location.pathname + "?v=" + VERSION + location.hash);
 /* Le téléphone qui crée la partie (l'hôte) fait tourner le jeu. Les autres envoient
