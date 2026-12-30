@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-v="9">
+<html lang="fr" data-v="10">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -43,6 +43,11 @@ input:focus,textarea:focus{outline:2px solid var(--gold)}
 .face.emoji{display:inline-grid;place-items:center;font-size:20px;line-height:1}
 .hero{text-align:center;margin:14px 0}.hero .face{width:112px;height:112px;border:4px solid var(--gold);background:var(--card)}.hero .face.emoji{font-size:62px}.hero p{font-size:22px;font-weight:700;overflow-wrap:anywhere}
 .people{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.people button{margin:0;padding:14px 8px}.people .who{flex-direction:column}.people .face{width:72px;height:72px}.people .face.emoji{font-size:46px}
+.adult{display:inline-block;background:var(--red);color:#3d0505;border-radius:8px;padding:1px 7px;font-size:14px;font-weight:800;vertical-align:middle}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;margin:0 0 14px;padding:12px 16px}.switch small{display:block;font-weight:500;color:var(--mut)}.switch i{flex:none;width:54px;height:32px;border-radius:99px;background:#0f0824;position:relative}.switch i::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--mut)}.switch[aria-checked=true]{outline:2px solid var(--red)}.switch[aria-checked=true] i{background:var(--red)}.switch[aria-checked=true] i::after{transform:translateX(22px);background:#fff}
+.fans{display:inline-flex;text-shadow:none}.fans .face{border:2px solid #fff;background:var(--card2)}.fans .face+.face{margin-left:-9px}.tile .fans{position:absolute;left:10px;bottom:12px}.tile.picked{outline:4px solid var(--gold)}
+.asks button{display:flex;align-items:center;gap:10px;text-align:left;margin:8px 0 0;padding:10px 12px;background:var(--card2)}.asks button>span:nth-child(2){flex:1}.asks em{font-style:normal;background:var(--gold);color:#241750;border-radius:99px;padding:4px 12px;font-size:15px}
+.cover.small{aspect-ratio:16/8}
 .info{position:relative;flex:none;width:34px;height:34px;margin:0;padding:0;border-radius:50%;background:#fff;color:#241750;font:800 19px/34px Georgia,serif;text-align:center;box-shadow:0 2px 8px #0006}.info::after{content:"";position:absolute;inset:-7px}
 .cell .info{position:absolute;right:10px;bottom:10px}.gamehead .info{background:var(--card2);color:var(--txt)}
 #rules{width:min(92vw,440px);max-height:88dvh;margin:auto;padding:0;border:0;border-radius:24px;background:var(--card);color:var(--txt);overflow:auto;overscroll-behavior:contain}#rules::backdrop{background:#0a0519cc}
@@ -83,12 +88,13 @@ input:focus,textarea:focus{outline:2px solid var(--gold)}
 </main>
 <dialog id="rules" aria-label="Règles du jeu"></dialog>
 <div id="net" role="status">Connexion en cours…</div>
-<script src="mqtt.min.js?v=9"></script>
-<script src="qrcode.js?v=9"></script>
-<script src="content.js?v=9"></script>
-<script src="garde.js?v=9"></script>
-<script src="jeux.js?v=9"></script>
-<script src="regles.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="mqtt.min.js?v=10"></script>
+<script src="qrcode.js?v=10"></script>
+<script src="content.js?v=10"></script>
+<script src="garde.js?v=10"></script>
+<script src="jeux.js?v=10"></script>
+<script src="regles.js?v=10"></script>
+<script src="trash.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

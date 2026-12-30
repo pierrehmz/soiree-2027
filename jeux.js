@@ -216,7 +216,7 @@ function plusClick(b){
   if(d==="xword"){ wordShown = wordShown===S.round ? -1 : S.round; render(true); }
   if(d==="xguess" && val("xguess")) act("guess", val("xguess"));
   if(d==="xword2" && val("xw")) act("word", val("xw"));
-  if(d==="xtab"){ tab = b.dataset.arg; if(tab==="action") loadWords(); render(true); }
+  if(d==="xtab"){ tab = b.dataset.arg; if(tab==="action" && isHost) loadWords(); render(true); }
   if(d==="xsel"){ trapSel = b.dataset.arg; render(true); }
   if(d==="x") act(b.dataset.a, b.dataset.arg);
   if(d==="xrule"){ const v = clean($("xrule").value,140); if(v) act("rule", v); }
