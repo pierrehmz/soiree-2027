@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140b2e">
+<title>Soirée 2027</title>
+<style>
+:root{--bg:#140b2e;--card:#241750;--card2:#32236b;--txt:#fff6e6;--mut:#b9aee0;--gold:#ffcb47;--pink:#ff5d8f;--green:#3ddc97;--red:#ff5c5c}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);font:17px/1.4 system-ui,-apple-system,sans-serif;min-height:100dvh}
+main{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin-bottom:14px}
+#count{font-variant-numeric:tabular-nums}
+h1{font-size:40px;line-height:1.05;color:var(--gold);text-align:center;margin:20px 0 8px}
+h2{font-size:23px;margin:6px 0 14px;text-align:center}
+p{margin:8px 0}.mut{color:var(--mut);text-align:center}
+.card{background:var(--card);border-radius:18px;padding:18px;margin:12px 0}
+.big{font-size:24px;font-weight:700;text-align:center;overflow-wrap:anywhere}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:15px 16px;width:100%;margin:6px 0;background:var(--card2);color:var(--txt);cursor:pointer;overflow-wrap:anywhere}
+button:active{transform:scale(.98)}button:disabled{opacity:.45}
+.gold{background:var(--gold);color:#241750}.green{background:var(--green);color:#06331f}.red{background:var(--red);color:#3d0505}.pink{background:var(--pink);color:#3d0518}
+.ghost{background:transparent;border:2px solid var(--card2)}
+input,textarea{font:inherit;width:100%;padding:14px;border-radius:14px;border:2px solid var(--card2);background:#0f0824;color:var(--txt);margin:6px 0}
+input:focus,textarea:focus{outline:2px solid var(--gold)}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid button{margin:0;min-height:92px;font-size:15px}
+.grid button b{display:block;font-size:30px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{background:var(--card2);border-radius:99px;padding:6px 12px;font-size:15px;overflow-wrap:anywhere}
+.chip.off{opacity:.4}.chip.ok{outline:2px solid var(--green)}
+.emo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.emo button{width:48px;padding:8px;margin:0;font-size:24px}.emo button.sel{background:var(--gold)}
+.bar{background:#0f0824;border-radius:12px;overflow:hidden;margin:8px 0;position:relative;min-height:42px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--card2);transition:width .8s}
+.bar div{position:relative;display:flex;justify-content:space-between;gap:10px;padding:9px 12px;font-weight:700}
+.bar.g i{background:#17774f}.bar.r i{background:#9c3040}
+#tapzone{height:52dvh;border-radius:24px;font-size:34px;user-select:none;touch-action:manipulation}
+#qr{background:#fff;border-radius:14px;padding:12px;width:210px;margin:10px auto}#qr svg{display:block;width:100%;height:auto}
+.code{font-size:44px;font-weight:800;letter-spacing:8px;text-align:center;color:var(--gold)}
+#net{position:fixed;left:0;right:0;bottom:0;background:var(--red);color:#3d0505;text-align:center;padding:6px;font-weight:700;display:none}
+</style>
+</head>
+<body>
+<main>
+  <header><span id="me"></span><span id="count"></span></header>
+  <div id="app"></div>
+</main>
+<div id="net">Connexion en cours…</div>
+<script src="mqtt.min.js"></script>
+<script src="qrcode.js"></script>
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
