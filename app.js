@@ -1,7 +1,7 @@
 "use strict";
 /* À augmenter à chaque mise à jour, ici ET dans index.html (data-v et ?v=).
    Si le navigateur a gardé une ancienne page en cache, on recharge la bonne. */
-const VERSION = "10";
+const VERSION = "11";
 if(document.documentElement.dataset.v !== VERSION && !location.search.includes("v="+VERSION))
   location.replace(location.pathname + "?v=" + VERSION + location.hash);
 /* Le téléphone qui crée la partie (l'hôte) fait tourner le jeu. Les autres envoient
@@ -259,8 +259,8 @@ function start(type){
   S.round++; S.phase = "game"; S.wish = {};
   H.secret = {answers:{}, votes:{}};
   const g = S.g = {type, step:"vote", done:[]};
-  const list = S.trash && C[type+"Trash"] ? type+"Trash" : type;   // version 18+ des jeux de vote
-  if(list !== type) g.trash = true;
+  const list = S.level && C[type+S.level] ? type+S.level : type;   // version 18+ des jeux de vote
+  if(list !== type) g.level = S.level;
   if(type==="mais"){ g.step="write"; g.who=pickPlayer(); g.prompt=pick(list); }
   if(type==="duel"){ g.step="write"; g.prompt=pick(list); }
   if(type==="qui") g.prompt = "Qui ici a le plus de chances " + pick(list).replace(/^…/,"");
@@ -465,8 +465,9 @@ function vLobby(){
     <span class="t">${v.name}</span>${k==="garde"?`<span class="d">${v.help}</span>`:""}${n<v.min?`<span class="need">Il faut ${v.min} joueurs</span>`:fans.length?`<span class="fans">${fans.slice(0,4).map(avatar).join("")}</span>`:""}</button>${infoBtn(k)}</div>`; };
   const asked = [...new Set(wish.map(x=>x[1]))].map(k=>[k, wish.filter(x=>x[1]===k).map(x=>x[0])]).sort((a,b)=>b[1].length-a[1].length);
   const asks = isHost && asked.length ? `<div class="card asks"><b>Tes amis proposent</b>${asked.map(([k,who])=>`<button data-do="start" data-arg="${k}" ${n<GAMES[k].min?"disabled":""}><span class="fans">${who.slice(0,4).map(avatar).join("")}</span><span>${GAMES[k].name}</span><em>Lancer</em></button>`).join("")}</div>` : "";
-  const trash = tab!=="votes" ? "" : isHost ? `<button class="switch" role="switch" aria-checked="${!!S.trash}" data-do="trash"><span>Version trash <span class="adult">18+</span><small>Questions crues, entre adultes</small></span><i></i></button>`
-    : S.trash ? `<p class="mut">Version trash activée <span class="adult">18+</span></p>` : "";
+  const lv = S.level||"", LV = {"":["Normal","Questions pour tout le monde"], Trash:["Trash","Questions crues, entre adultes"], Hard:["Hard","Questions très sexuelles, entre adultes"]};
+  const trash = tab!=="votes" ? "" : isHost ? `<div class="levels"><div role="radiogroup" aria-label="Niveau des questions">${Object.entries(LV).map(([k,v])=>`<button role="radio" class="l${k}" aria-checked="${k===lv}" data-do="level" data-arg="${k}">${v[0]}</button>`).join("")}</div><p class="mut">${LV[lv][1]}${lv?` <span class="adult">18+</span>`:""}</p></div>`
+    : lv ? `<p class="mut">Niveau ${lv} activé <span class="adult">18+</span></p>` : "";
   const games = (isHost ? asks + `<div class="top"><h2>On joue à quoi ?</h2>${btn("random","Au hasard","pink")}</div>`
     : `<div class="cover small"><h2>Le prochain jeu arrive…</h2></div><h2>Propose un jeu</h2><p class="mut">Touche une carte : ${N(S.host)} verra ton idée.</p>`)
     + tabsView() + trash + `<div class="grid">${ONGLETS[tab][1].map(k=>tile([k,GAMES[k]])).join("")}</div>`;
@@ -475,7 +476,7 @@ function vLobby(){
 }
 function vGame(sent){
   const g = S.g, G = GAMES[g.type], mine = g.who===pid, done = g.done.includes(pid)||sent;
-  let h = `<div class="gamehead"><img src="img/${g.type}.webp" alt="" width="60" height="60"><h2>${G.name}</h2>${g.trash?`<span class="adult">18+</span>`:""}${infoBtn(g.type)}</div>`;
+  let h = `<div class="gamehead"><img src="img/${g.type}.webp" alt="" width="60" height="60"><h2>${G.name}</h2>${g.level?`<span class="adult">${g.level} 18+</span>`:""}${infoBtn(g.type)}</div>`;
   const waiting = () => { const v = isHost ? voters(g) : Object.keys(S.players).filter(i=>S.players[i].on && (g.step==="write"&&g.who ? i===g.who : !(g.who===i && ["mais","mentir","defi"].includes(g.type))));
     return `<p class="mut">${done?"✅ C'est envoyé ! ":""}Réponses : ${g.done.length}/${v.length}</p>${chips(v,g.done)}`; };
   const prompt = () => g.type==="mais" ? card(`${esc(g.prompt)}<br><span style="color:var(--gold)">${esc(g.suite||"")}</span>`) : card(esc(g.prompt));
@@ -627,14 +628,14 @@ document.addEventListener("click", e=>{
   if(d==="copy") navigator.clipboard.writeText(location.href).then(()=>b.textContent="Lien copié ✅").catch(()=>b.textContent=location.href);
   if(d==="start" && isHost) start(a);
   if(d==="wish" && !isHost) send("up", {t:"wish", pid, k:a, on:S.wish?.[pid]!==a});
-  if(d==="trash" && isHost){ S.trash = !S.trash; publish(); }
+  if(d==="level" && isHost){ S.level = ["Trash","Hard"].includes(a) ? a : ""; publish(); }
   if(d==="random" && isHost){ const ok = Object.keys(GAMES).filter(k=>online().length>=GAMES[k].min); if(ok.length) start(rand(ok)); }
   if(d==="menu" && isHost) menu();
   if(d==="force" && isHost) finish(S.g);
   if(d==="reset" && isHost){ Object.values(S.players).forEach(p=>p.score=0); publish(); }
   if(d==="vote") act("vote", ["prefere","mentir"].includes(S.g.type) ? Number(a) : a);
   if(d==="write"){ const v = clean($("w").value,140); if(v) act("write", v); }
-  if(d==="idea") $("w").value = rand(S.g.trash ? C.suitesTrash : C.suites);
+  if(d==="idea") $("w").value = rand(C["suites"+(S.g.level||"")]);
   if(d==="lie"){ const v = ["a","b","c"].map(i=>clean($(i).value,90)); if(v.every(Boolean)) act("write", v); }
   if(d==="ready" || d==="pass") act(d);
 });
